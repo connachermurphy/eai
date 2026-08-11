@@ -93,6 +93,23 @@ the GPTs-are-GPTs repository.
 numeric exposure columns to six-digit SOC 2018, and merges them onto the SOC
 2018 universe.
 
+### EconEvals
+
+Source: the final merged `occ_scores.xlsx` workbook in the
+`EconEvals/EconEvalsIntermediate` Hugging Face dataset.
+
+`pipeline/download_econevals.py` downloads the workbook to
+`input/econevals_occ_scores.xlsx`. `pipeline/clean_econevals.py` joins its 923
+occupation titles one-to-one to O*NET 30.2 occupation codes, recovers the task
+denominators underlying source coverage, and writes native O*NET-SOC 2019 and
+six-digit SOC 2018 panels.
+
+EconEvals estimates the share of task time a current text chatbot could save.
+For each task, the median across available simulation trials is assigned to one
+of four ranges (0-24%, 25-49%, 50-74%, or 75-100%) and encoded with the midpoint
+0.12, 0.37, 0.62, or 0.87. The published occupation score is the mean of these
+task midpoint values, not the mean of the raw continuous trial medians.
+
 ## Occupation Universes
 
 The current generated outputs use three related occupation universes:
@@ -117,7 +134,9 @@ uv run pipeline/build_crosswalk.py
 uv run pipeline/convert_oews.py
 uv run pipeline/download_aei.py
 uv run pipeline/download_eloundou.py
+uv run pipeline/download_econevals.py
 uv run pipeline/clean_aei.py
+uv run pipeline/clean_econevals.py
 uv run pipeline/panel.py
 uv run pipeline/occupational_characteristics.py
 uv run pipeline/occupational_characteristics.py --oews-year 2024 --aei-only
@@ -154,6 +173,37 @@ columns by six-digit SOC 2018, and merges OEWS employment and wage fields. OEWS
 matching uses exact detailed SOC 2018 matches first and broad-code matching
 second. Missing OEWS employment is imputed only for occupations with nonmissing
 Eloundou exposure values.
+
+### EconEvals SOC 2018 Panel
+
+Outputs:
+
+- `output/econevals_onet_soc_occupation_scores.csv`: 923 native O*NET-SOC 2019
+  occupations.
+- `output/occupations_econevals.csv`: the complete 867-row SOC 2018 universe,
+  with EconEvals scores for 798 codes and missing exposure for the remaining 69.
+
+The native source is joined to O*NET 30.2 by exact occupation title. Each native
+row receives its eight-digit O*NET-SOC code, six-digit SOC 2018 parent, task
+count, and crosswalk `group_id`. Source attachment does not merge on `group_id`.
+
+When multiple O*NET data-level occupations collapse to one six-digit SOC 2018
+code, the pipeline pools their scores using the underlying task denominators:
+
+- `econevals_coverage` is total successfully scored tasks divided by total
+  tasks.
+- `econevals_beta_interview` is weighted by successfully scored task counts.
+- `econevals_beta_interview_fillna` is weighted by total task counts and treats
+  failed task predictions as zero. It equals
+  `econevals_beta_interview * econevals_coverage`.
+
+The six-digit SOC panel also receives OEWS employment and wage fields using the
+same exact SOC 2018 matching, trailing-zero broad-code fallback, and
+exposure-conditional median employment imputation as the Eloundou et al. panel.
+The default unsuffixed output uses May 2022 OEWS. A different vintage can be
+built with `--oews-year`; unless `--output-tag` is supplied, non-default runs are
+written as `occupations_econevals_oews_<year>.csv`. The native 923-row output
+does not receive OEWS fields because it retains O*NET sub-occupation granularity.
 
 ### AEI Task SOC 2010 Panel
 
@@ -468,6 +518,11 @@ synced from the generated `output/` files with
 copies are current. Large regenerable tables (the multi-megabyte IWA
 mapping link/audit CSVs) are not committed; rebuild them with the commands
 above.
+
+The downloaded `input/econevals_occ_scores.xlsx` workbook is ignored and can be
+recreated with `pipeline/download_econevals.py`. The user-facing
+`distribution/occupations_econevals.csv` file is committed and synced from its
+generated `output/` counterpart.
 
 When regenerating outputs, check the resulting diff before committing. Many
 outputs contain dates, figures, or generated report text.

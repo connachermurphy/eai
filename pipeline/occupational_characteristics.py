@@ -8,6 +8,7 @@ import pandas as pd
 
 from eai.aei import load_aei_tasks
 from eai.codebook import update_codebook
+from eai.oews import add_oews_to_soc_2018_panel, build_soc_2018_oews_lookup
 from eai.utils import get_logger, log_merge_diagnostics, merge_with_diagnostics
 
 log = get_logger(__name__)
@@ -110,77 +111,9 @@ log.info(
 # Step 2: Load OEWS and build lookup keyed on SOC 2018 (exact + broad)
 # ======================================================================================
 oews_path = DATA / "oews" / f"national_M{ARGS.oews_year}_dl.csv"
-if not oews_path.exists():
-    raise FileNotFoundError(f"Missing OEWS file: {oews_path}")
-
-oews_raw = pd.read_csv(oews_path)
-oews = oews_raw[oews_raw["o_group"] == "detailed"][
-    ["occ_code", "occ_title", "tot_emp", "a_mean", "a_median"]
-].copy()
-oews = oews.rename(columns={"occ_code": "soc_2018"})
-for col in ["tot_emp", "a_mean", "a_median"]:
-    oews[col] = pd.to_numeric(oews[col], errors="coerce")
-log.info("OEWS %d: %d detailed occupations", ARGS.oews_year, len(oews))
-
-# Exact matches
-universe_codes = set(soc_2018["soc_2018"])
-oews_codes = set(oews["soc_2018"])
-
-exact = oews[oews["soc_2018"].isin(universe_codes)].copy()
-exact["broad_match"] = False
-exact["soc_2018_broad"] = pd.NA
-
-# Coarsen unmatched universe codes (last digit -> 0) and match against literal OEWS
-unmatched_codes = universe_codes - oews_codes
-unmatched_oews = oews[oews["soc_2018"].isin(oews_codes - universe_codes)]
-
-broad_map = pd.DataFrame({"soc_2018": sorted(unmatched_codes)})
-broad_map["soc_2018_broad"] = broad_map["soc_2018"].str[:6] + "0"
-
-broad_matched, b_left_only, b_right_only = merge_with_diagnostics(
-    broad_map,
-    unmatched_oews.rename(columns={"soc_2018": "soc_2018_broad"}),
-    on="soc_2018_broad",
-)
-log_merge_diagnostics(
-    b_left_only,
-    b_right_only,
-    left_label="Unmatched universe (coarsened)",
-    right_label="Unmatched OEWS",
-    labels=soc_2018,
-    key_col="soc_2018",
-    logger=log,
-)
-
-# Adjust employment: divide by number of universe codes sharing each broad code
-broad_matched = broad_matched[broad_matched["tot_emp"].notna()].copy()
-n_per_broad = broad_matched.groupby("soc_2018_broad")["soc_2018"].nunique()
-broad_matched["broad_match"] = True
-broad_matched["tot_emp_adjusted"] = broad_matched["tot_emp"] / (
-    broad_matched["soc_2018_broad"].map(n_per_broad)
-)
-
-# Combine exact + broad into a single OEWS lookup, with group_id
-exact["tot_emp_adjusted"] = exact["tot_emp"]
-lookup_cols = [
-    "soc_2018",
-    "occ_title",
-    "tot_emp",
-    "a_mean",
-    "a_median",
-    "broad_match",
-    "soc_2018_broad",
-    "tot_emp_adjusted",
-]
-oews_lookup = pd.concat([exact[lookup_cols], broad_matched[lookup_cols]])
-oews_lookup = oews_lookup.merge(
+oews_lookup_base = build_soc_2018_oews_lookup(soc_2018, oews_path, logger=log)
+oews_lookup = oews_lookup_base.merge(
     soc_2018[["soc_2018", "group_id"]], on="soc_2018", how="left"
-)
-log.info(
-    "OEWS lookup: %d exact + %d broad = %d total",
-    len(exact),
-    len(broad_matched),
-    len(oews_lookup),
 )
 
 # Aggregate OEWS to group level for diagnostics and grouped outputs
@@ -298,11 +231,9 @@ def add_task_weights(df):
 
 no_oews = soc_2018[~soc_2018["soc_2018"].isin(oews_lookup["soc_2018"])]
 log.info(
-    "OEWS coverage: %d/%d matched (%d exact, %d broad), %d with no OEWS data:",
+    "OEWS coverage: %d/%d matched, %d with no OEWS data:",
     len(oews_lookup),
     len(soc_2018),
-    len(exact),
-    len(broad_matched),
     len(no_oews),
 )
 for _, row in no_oews.iterrows():
@@ -333,40 +264,11 @@ log_merge_diagnostics(
     logger=log,
 )
 
-# Merge OEWS lookup onto Eloundou dataset (drop group_id to avoid duplicate)
-df_eloundou = df_eloundou.merge(
-    oews_lookup.drop(columns=["group_id"]), on="soc_2018", how="left"
-)
-df_eloundou["oews_broad_match"] = df_eloundou["broad_match"].fillna(False)
-df_eloundou = df_eloundou.rename(
-    columns={
-        "occ_title": "oews_occ_title",
-        "tot_emp": "oews_tot_emp",
-        "a_mean": "oews_a_mean",
-        "a_median": "oews_a_median",
-        "soc_2018_broad": "oews_soc_2018_broad",
-        "tot_emp_adjusted": "oews_tot_emp_adjusted",
-    }
-)
-df_eloundou = df_eloundou.drop(columns=["broad_match"])
-
-# Impute missing employment for occupations that have exposure data
-has_exposure = df_eloundou["dv_rating_alpha"].notna()
-mean_emp = df_eloundou["oews_tot_emp_adjusted"].mean()
-median_emp = df_eloundou["oews_tot_emp_adjusted"].median()
-log.info(
-    "Employment stats (occupations with OEWS employment): mean=%.0f, median=%.0f",
-    mean_emp,
-    median_emp,
-)
-
-df_eloundou["oews_tot_emp_imputed"] = df_eloundou["oews_tot_emp_adjusted"]
-missing_emp_with_exposure = has_exposure & df_eloundou["oews_tot_emp_adjusted"].isna()
-df_eloundou.loc[missing_emp_with_exposure, "oews_tot_emp_imputed"] = median_emp
-df_eloundou["oews_emp_was_imputed"] = missing_emp_with_exposure
-log.info(
-    "Imputed employment for %d occupations (had exposure but no OEWS)",
-    missing_emp_with_exposure.sum(),
+df_eloundou = add_oews_to_soc_2018_panel(
+    df_eloundou,
+    oews_lookup_base,
+    exposure_column="dv_rating_alpha",
+    logger=log,
 )
 
 # Order columns: identifiers, exposure scores, OEWS
