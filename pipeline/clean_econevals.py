@@ -136,6 +136,28 @@ def load_onet_occupation_tasks() -> pd.DataFrame:
             raise ValueError(
                 f"O*NET 30.2 task statements contain blank {column} values"
             )
+    task_ids = pd.to_numeric(tasks["Task ID"], errors="coerce")
+    valid_task_ids = (
+        task_ids.notna()
+        & np.isfinite(task_ids)
+        & task_ids.gt(0)
+        & np.isclose(task_ids, task_ids.round())
+    )
+    if not valid_task_ids.all():
+        invalid_task_ids = tasks.loc[~valid_task_ids, "Task ID"].tolist()
+        raise ValueError(
+            f"O*NET 30.2 Task IDs must be positive integers: {invalid_task_ids[:10]}"
+        )
+    duplicate_task_ids = task_ids.duplicated(keep=False)
+    if duplicate_task_ids.any():
+        duplicates = tasks.loc[
+            duplicate_task_ids,
+            ["O*NET-SOC Code", "Task ID", "Title", "Task"],
+        ]
+        raise ValueError(
+            "O*NET 30.2 contains duplicate Task IDs:\n"
+            f"{duplicates.head(10).to_string(index=False)}"
+        )
     onet_codes = tasks["O*NET-SOC Code"].astype("string")
     valid_onet_codes = onet_codes.str.fullmatch(r"\d{2}-\d{4}\.\d{2}")
     if not valid_onet_codes.all():
@@ -143,20 +165,6 @@ def load_onet_occupation_tasks() -> pd.DataFrame:
         raise ValueError(
             f"O*NET 30.2 contains malformed O*NET-SOC codes: {invalid_codes[:10]}"
         )
-    duplicate_task_ids = tasks.duplicated(
-        subset=["O*NET-SOC Code", "Task ID"],
-        keep=False,
-    )
-    if duplicate_task_ids.any():
-        duplicates = tasks.loc[
-            duplicate_task_ids,
-            ["O*NET-SOC Code", "Task ID", "Title", "Task"],
-        ]
-        raise ValueError(
-            "O*NET 30.2 contains duplicate occupation/task identifiers:\n"
-            f"{duplicates.head(10).to_string(index=False)}"
-        )
-
     title_counts = tasks.groupby("Title")["O*NET-SOC Code"].nunique()
     ambiguous_titles = title_counts[title_counts != 1]
     if not ambiguous_titles.empty:
