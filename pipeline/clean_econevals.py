@@ -57,6 +57,8 @@ def parse_args() -> argparse.Namespace:
 def get_soc_output_path(oews_year: int, output_tag: str | None) -> Path:
     """Return the SOC panel path without overwriting another OEWS vintage."""
     tag = output_tag
+    if tag is not None and not tag.strip():
+        raise ValueError("--output-tag must not be blank")
     if tag is None and oews_year != DEFAULT_OEWS_YEAR:
         tag = f"oews_{oews_year}"
     if tag:
@@ -90,8 +92,10 @@ def load_econevals() -> pd.DataFrame:
     if scores["Title"].duplicated().any():
         duplicates = scores.loc[scores["Title"].duplicated(), "Title"].tolist()
         raise ValueError(f"Duplicate EconEvals occupation titles: {duplicates[:10]}")
-    if not scores["coverage"].between(0, 1).all():
-        raise ValueError("EconEvals coverage values must be between zero and one")
+    if not scores["coverage"].gt(0).all() or not scores["coverage"].le(1).all():
+        raise ValueError(
+            "EconEvals coverage values must be greater than zero and at most one"
+        )
     for column in ["beta:interview", "beta:interview-fillna"]:
         if not scores[column].between(0, 1).all():
             raise ValueError(f"EconEvals {column} values must be between zero and one")

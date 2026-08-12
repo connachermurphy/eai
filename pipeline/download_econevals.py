@@ -58,9 +58,8 @@ def download() -> None:
         urllib.request.urlretrieve(URL, temporary_path)
         validate_checksum(temporary_path)
         temporary_path.replace(destination)
-    except Exception:
+    finally:
         temporary_path.unlink(missing_ok=True)
-        raise
 
     logger.info("Saved to %s", destination)
 

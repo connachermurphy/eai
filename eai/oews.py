@@ -50,6 +50,15 @@ def build_soc_2018_oews_lookup(
     oews = oews.rename(columns={"occ_code": "soc_2018"})
     for column in ["tot_emp", "a_mean", "a_median"]:
         oews[column] = pd.to_numeric(oews[column], errors="coerce")
+        invalid_numeric = oews[column].notna() & (
+            ~oews[column].map(math.isfinite) | oews[column].lt(0)
+        )
+        if invalid_numeric.any():
+            invalid_values = oews.loc[invalid_numeric, ["soc_2018", column]]
+            raise ValueError(
+                f"OEWS {column} values must be finite and nonnegative when "
+                f"present:\n{invalid_values.head(10).to_string(index=False)}"
+            )
     log.info("OEWS input: %d detailed occupations", len(oews))
 
     universe_codes = set(soc_2018["soc_2018"])
@@ -61,7 +70,9 @@ def build_soc_2018_oews_lookup(
 
     unmatched_codes = universe_codes - oews_codes
     unmatched_oews = oews[oews["soc_2018"].isin(oews_codes - universe_codes)]
-    broad_map = pd.DataFrame({"soc_2018": sorted(unmatched_codes)})
+    broad_map = pd.DataFrame(
+        {"soc_2018": pd.Series(sorted(unmatched_codes), dtype="string")}
+    )
     broad_map["soc_2018_broad"] = broad_map["soc_2018"].str[:6] + "0"
 
     broad_matched, broad_left_only, broad_right_only = merge_with_diagnostics(
