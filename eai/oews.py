@@ -29,7 +29,7 @@ def build_soc_2018_oews_lookup(
     if soc_2018["soc_2018"].duplicated().any():
         raise ValueError("SOC 2018 universe contains duplicate occupation codes")
 
-    oews_raw = pd.read_csv(oews_path)
+    oews_raw = pd.read_csv(oews_path, dtype=str, keep_default_na=False)
     required_oews_columns = {
         "o_group",
         "occ_code",
@@ -48,8 +48,22 @@ def build_soc_2018_oews_lookup(
         ["occ_code", "occ_title", "tot_emp", "a_mean", "a_median"]
     ].copy()
     oews = oews.rename(columns={"occ_code": "soc_2018"})
+    suppression_tokens = {"", "*", "**", "#"}
     for column in ["tot_emp", "a_mean", "a_median"]:
-        oews[column] = pd.to_numeric(oews[column], errors="coerce")
+        raw_values = oews[column].astype("string").str.strip()
+        is_suppressed = raw_values.isna() | raw_values.isin(suppression_tokens)
+        numeric_values = pd.to_numeric(
+            raw_values.where(~is_suppressed),
+            errors="coerce",
+        ).astype(float)
+        invalid_tokens = ~is_suppressed & numeric_values.isna()
+        if invalid_tokens.any():
+            invalid_values = oews.loc[invalid_tokens, ["soc_2018", column]]
+            raise ValueError(
+                f"OEWS {column} contains unrecognized nonnumeric values:\n"
+                f"{invalid_values.head(10).to_string(index=False)}"
+            )
+        oews[column] = numeric_values
         invalid_numeric = oews[column].notna() & (
             ~oews[column].map(math.isfinite) | oews[column].lt(0)
         )

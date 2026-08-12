@@ -1,6 +1,7 @@
 """Build native O*NET-SOC and six-digit SOC 2018 EconEvals panels."""
 
 import argparse
+import re
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +27,7 @@ SOC_2018_UNIVERSE_INPUT = OUTPUT_DIR / "onet" / "soc_2018_to_group.csv"
 NATIVE_OUTPUT = OUTPUT_DIR / "econevals_onet_soc_occupation_scores.csv"
 SOC_2018_OUTPUT = OUTPUT_DIR / "occupations_econevals.csv"
 DEFAULT_OEWS_YEAR = 2022
+OUTPUT_TAG_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 
 SOURCE_COLUMNS = [
     "Title",
@@ -57,8 +59,11 @@ def parse_args() -> argparse.Namespace:
 def get_soc_output_path(oews_year: int, output_tag: str | None) -> Path:
     """Return the SOC panel path without overwriting another OEWS vintage."""
     tag = output_tag
-    if tag is not None and not tag.strip():
-        raise ValueError("--output-tag must not be blank")
+    if tag is not None and OUTPUT_TAG_PATTERN.fullmatch(tag) is None:
+        raise ValueError(
+            "--output-tag must be a filename-safe slug containing only letters, "
+            "numbers, underscores, and hyphens"
+        )
     if tag is None and oews_year != DEFAULT_OEWS_YEAR:
         tag = f"oews_{oews_year}"
     if tag:
@@ -125,6 +130,19 @@ def load_onet_occupation_tasks() -> pd.DataFrame:
     )
     if tasks[["O*NET-SOC Code", "Title", "Task ID", "Task"]].isna().any().any():
         raise ValueError("O*NET 30.2 task statements contain missing identifiers")
+    for column in ["O*NET-SOC Code", "Title", "Task ID", "Task"]:
+        blank_identifiers = tasks[column].astype("string").str.strip().eq("")
+        if blank_identifiers.any():
+            raise ValueError(
+                f"O*NET 30.2 task statements contain blank {column} values"
+            )
+    onet_codes = tasks["O*NET-SOC Code"].astype("string")
+    valid_onet_codes = onet_codes.str.fullmatch(r"\d{2}-\d{4}\.\d{2}")
+    if not valid_onet_codes.all():
+        invalid_codes = onet_codes[~valid_onet_codes].drop_duplicates().tolist()
+        raise ValueError(
+            f"O*NET 30.2 contains malformed O*NET-SOC codes: {invalid_codes[:10]}"
+        )
     duplicate_task_ids = tasks.duplicated(
         subset=["O*NET-SOC Code", "Task ID"],
         keep=False,
