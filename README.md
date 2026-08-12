@@ -32,6 +32,9 @@ employment, wages, and usage/exposure measures.
   occupational-characteristics outputs default to May 2022 OEWS; newer wage and
   OpenAI apportionment analyses use May 2024 OEWS.
 - Eloundou et al. occupation-level exposure data from "GPTs are GPTs".
+- EconEvals simulation-based occupation exposure estimates. The source uses
+  O*NET 30.2 occupation titles and estimates the share of task time that a
+  current text chatbot could save.
 
 ## Main Commands
 
@@ -43,7 +46,9 @@ uv run pipeline/build_crosswalk.py
 uv run pipeline/convert_oews.py
 uv run pipeline/download_aei.py
 uv run pipeline/download_eloundou.py
+uv run pipeline/download_econevals.py
 uv run pipeline/clean_aei.py
+uv run pipeline/clean_econevals.py
 uv run pipeline/panel.py
 ```
 
@@ -85,6 +90,7 @@ These CSVs are committed as the user-facing distribution set and synced from
 the generated files in `output/`:
 
 - `distribution/occupations_aei.csv`
+- `distribution/occupations_econevals.csv`
 - `distribution/occupations_eloundou_et_al.csv`
 - `distribution/occupations_aei_auto_aug_2025_03_27.csv`
 
@@ -96,6 +102,12 @@ verify they are current.
 
 - `output/occupations_eloundou_et_al.csv`: SOC 2018 panel with Eloundou et al.
   exposure scores and OEWS fields.
+- `output/occupations_econevals.csv`: SOC 2018 panel with task-count-pooled
+  EconEvals exposure estimates, source coverage fields, and May 2022 OEWS
+  employment and wage fields. As with the Eloundou panel, OEWS uses exact SOC
+  matches, a broad-code fallback, and flagged median employment imputation.
+- `output/econevals_onet_soc_occupation_scores.csv`: native 923-row O*NET-SOC
+  2019 EconEvals panel used to build the six-digit SOC 2018 output.
 - `output/occupations_aei.csv`: SOC 2010 panel with AEI task, automation, and
   augmentation counts apportioned by equal and employment weights. This default
   output uses May 2022 OEWS.
@@ -181,6 +193,13 @@ not committed; rebuild them with `uv run python pipeline/build_iwa_onet_mapping.
   OEWS. The OEWS merge uses exact SOC matches plus a simple trailing-zero
   broad-code fallback; it does not allocate other reported aggregate codes such
   as `25-2052` to SOC 2018 child occupations.
+- EconEvals titles join one-to-one to the 923 O*NET 30.2 data-level occupation
+  codes. These collapse to 798 six-digit SOC 2018 codes. When multiple O*NET
+  sub-occupations share a six-digit code, the available-case and zero-filled
+  scores are pooled using their scored-task and total-task denominators,
+  respectively. OEWS is then attached directly on SOC 2018 using the same rules
+  as the Eloundou output. `group_id` is attached from the SOC 2018 universe and
+  is not a source-data merge key.
 - OpenAI IWA shares are allocated to occupations by employment within each IWA.
   Link-count columns are retained as diagnostics, but no alternate OpenAI
   exposure outputs are produced.

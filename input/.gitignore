@@ -10,3 +10,6 @@ all_data_M_2024.xlsx
 db_30_2_excel/
 db_30_2_excel.zip
 oai_260616/
+
+# Re-fetched by pipeline/download_econevals.py
+econevals_occ_scores.xlsx

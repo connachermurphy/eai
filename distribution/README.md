@@ -7,6 +7,7 @@ remain a generated working directory.
 Included files:
 
 - `occupations_aei.csv`
+- `occupations_econevals.csv`
 - `occupations_eloundou_et_al.csv`
 - `occupations_aei_auto_aug_2025_03_27.csv`
 
