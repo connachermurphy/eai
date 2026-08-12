@@ -35,19 +35,32 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Fail if distribution files are missing or differ from output/.",
     )
+    parser.add_argument(
+        "--only",
+        action="append",
+        choices=[destination for _, destination in DISTRIBUTION_MAPPINGS],
+        help=(
+            "Limit syncing or checking to one destination filename; repeat for "
+            "multiple files. By default all mappings are processed."
+        ),
+    )
     return parser.parse_args()
 
 
-def distribution_pairs() -> list[tuple[Path, Path]]:
-    return [
+def distribution_pairs(only: list[str] | None = None) -> list[tuple[Path, Path]]:
+    pairs = [
         (OUTPUT_DIR / source, DISTRIBUTION_DIR / destination)
         for source, destination in DISTRIBUTION_MAPPINGS
     ]
+    if only is None:
+        return pairs
+    selected = set(only)
+    return [pair for pair in pairs if pair[1].name in selected]
 
 
-def check_distribution() -> int:
+def check_distribution(only: list[str] | None = None) -> int:
     errors: list[str] = []
-    for source, destination in distribution_pairs():
+    for source, destination in distribution_pairs(only):
         if not source.exists():
             errors.append(f"missing source: {source}")
             continue
@@ -66,17 +79,17 @@ def check_distribution() -> int:
     return 0
 
 
-def sync_distribution() -> int:
+def sync_distribution(only: list[str] | None = None) -> int:
     DISTRIBUTION_DIR.mkdir(parents=True, exist_ok=True)
     missing_sources = [
-        source for source, _ in distribution_pairs() if not source.exists()
+        source for source, _ in distribution_pairs(only) if not source.exists()
     ]
     if missing_sources:
         for source in missing_sources:
             print(f"missing source: {source}", file=sys.stderr)
         return 1
 
-    for source, destination in distribution_pairs():
+    for source, destination in distribution_pairs(only):
         shutil.copy2(source, destination)
         print(f"copied {source} -> {destination}")
     return 0
@@ -85,8 +98,8 @@ def sync_distribution() -> int:
 def main() -> int:
     args = parse_args()
     if args.check:
-        return check_distribution()
-    return sync_distribution()
+        return check_distribution(args.only)
+    return sync_distribution(args.only)
 
 
 if __name__ == "__main__":

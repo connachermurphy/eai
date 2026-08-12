@@ -25,3 +25,10 @@ To verify the committed copies are current:
 ```bash
 uv run python pipeline/sync_distribution.py --check
 ```
+
+In a clean checkout where some older generated `output/` sources are absent,
+check a specific committed source/copy pair with `--only`, for example:
+
+```bash
+uv run python pipeline/sync_distribution.py --check --only occupations_openai.csv
+```
