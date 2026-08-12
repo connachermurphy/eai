@@ -26,3 +26,6 @@ jobs:
 
       - name: Check committed OpenAI outputs
         run: uv run --no-project python pipeline/check_openai_outputs.py
+
+      - name: Run OpenAI validation regression tests
+        run: uv run python -m unittest discover -s tests

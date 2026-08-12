@@ -379,38 +379,36 @@ unallocated because it does not identify a specific O*NET IWA. The summed
 occupation-level mean work-related share is therefore about 0.9842 rather than
 one.
 
-The output retains all 867 SOC 2018 occupations. It uses zero as a
-full-universe fill convention when no separately released IWA can contribute,
-but the following columns preserve the reason:
+The output retains all 867 SOC 2018 occupations, but exposure is missing when
+no separately released IWA can contribute. The following columns preserve the
+reason:
 
 - `onet_iwa_count` and `has_onet_iwa_mapping`: whether the occupation has any
   link in the O*NET 30.2 task-DWA-IWA mapping.
 - `released_iwa_count` and `has_released_iwa_coverage`: whether any linked IWA
   appears separately in the OpenAI release.
-- `zero_fill_reason`: `no_onet_iwa_links`, `no_released_iwa_links`, or blank
+- `missing_exposure_reason`: `no_onet_iwa_links`, `no_released_iwa_links`, or blank
   when separately released IWA coverage exists.
 
 In the pinned release, 69 occupations have no O*NET IWA links at all. Another
 two (`47-5051` and `53-7031`) have O*NET IWA links, but only to labels that are
 not separately released (rare labels are grouped into `Other IWA`). Thus these
-71 zeroes are coverage conventions, not observations that occupation-specific
-ChatGPT use was zero. Forty-nine of the 71 have OEWS wages and would otherwise
-enter the wage correlations. The remaining 796 occupations have at least one
-separately released IWA link.
+71 exposures are missing because occupation-specific usage is not estimable
+from the released labels. Forty-nine of the 71 have OEWS wages, but they do not
+enter the wage correlations without an exposure estimate. The remaining 796
+occupations have at least one separately released IWA link. Numeric zero is
+reserved for a covered occupation whose released mapped IWAs contribute zero.
 
-This treatment is closest to the repo's AEI convention, which zero-fills absent
-released task usage. It differs from the EconEvals output, which retains missing
-exposure for occupations outside its task-scored coverage. The OpenAI outputs
-keep zeroes for full-universe compatibility while adding explicit coverage
-flags so analyses can restrict to estimable released-IWA support.
+This treatment matches the EconEvals convention of retaining missing exposure
+outside the scored or released support. AEI zero-fills absent released task
+usage within its defined task mapping; that is not treated as evidence that an
+occupation without an estimable OpenAI IWA mapping has zero usage.
 
 The measurement is sensitive to the apportionment assumption. Current report
-diagnostics show employment-vs-diagnostic Spearman correlations around 0.82 to
-0.84 on the full 867-occupation universe and about 0.78 to 0.79 on the 796
-occupations with released-IWA coverage. Shared conventional zeroes mechanically
-raise the full-universe rank correlations. Pearson correlations are around 0.45
-to 0.54, so the level of the occupation exposure measure remains meaningfully
-affected by the allocation rule.
+diagnostics use the 796 occupations with released-IWA coverage. The
+employment-vs-diagnostic Spearman correlations are about 0.78 to 0.79 and the
+Pearson correlations are about 0.46 to 0.53, so the level of the occupation
+exposure measure remains meaningfully affected by the allocation rule.
 
 ### Outputs
 
@@ -573,9 +571,9 @@ outputs contain dates, figures, or generated report text.
   privacy bucket to occupations without an identified IWA, but it means the
   occupation-level OpenAI shares sum to mapped released-IWA usage rather than the
   full OpenAI source total.
-- Full-universe zeroes with `no_onet_iwa_links` or `no_released_iwa_links` are
-  coverage conventions, not observed zero usage. Downstream analyses should use
-  `has_released_iwa_coverage` when estimability matters.
+- Exposure is missing for `no_onet_iwa_links` and `no_released_iwa_links`;
+  these are not observed zero usage. Downstream analysis samples require
+  `has_released_iwa_coverage` and a numeric exposure.
 - Employment apportionment is the only active OpenAI IWA allocation rule. The
   sensitivity diagnostics should be revisited before treating levels as
   production measures.
@@ -585,7 +583,8 @@ outputs contain dates, figures, or generated report text.
   aggregate reporting codes, so known aggregates such as `25-2052` remain
   unmatched to `25-2055` and `25-2056` and are handled by median employment
   imputation. A robust hybrid-code crosswalk should be implemented consistently
-  for every consumer of the shared OEWS lookup.
+  for every consumer of the shared OEWS lookup; this is tracked in
+  [issue #49](https://github.com/connachermurphy/eai/issues/49).
 - SOC 2010 and SOC 2018 panels are not directly interchangeable. Use `group_id`
   for harmonized grouping and diagnostics, but do not treat connected components
   as the employment-allocation rule.

@@ -136,7 +136,7 @@ IWA by SOC 2018 by month link panel with apportioned shares.
 
 ### `openai_soc2018_month_summary.csv`
 
-SOC 2018 by month panel: apportioned OpenAI shares summed across IWAs, on the full SOC 2018 universe (zero-filled when no released IWA contributes, with coverage fields identifying why).
+SOC 2018 by month panel: apportioned OpenAI shares summed across IWAs, on the full SOC 2018 universe (missing when no released IWA can contribute, with coverage fields identifying why).
 
 | Variable | Definition |
 | --- | --- |
@@ -145,7 +145,7 @@ SOC 2018 by month panel: apportioned OpenAI shares summed across IWAs, on the fu
 | `soc_2018` | Six-digit SOC 2018 occupation code. |
 | `title_2018` | SOC 2018 occupation title. |
 | `group_id` | Connected-component ID of the bipartite SOC 2010<->2018 crosswalk graph; each component can be one-to-one, one-to-many, many-to-one, or many-to-many. |
-| `soc_2018_apportioned_share_of_messages` | Sum of the occupation's apportioned IWA shares for the measure-month. Zero can be measured from released IWAs or inserted by the full-universe convention; use has_released_iwa_coverage and zero_fill_reason to distinguish the cases. |
+| `soc_2018_apportioned_share_of_messages` | Sum of the occupation's apportioned IWA shares for the measure-month. Missing means the occupation has no separately released linked IWA; numeric zero is reserved for occupations with released-IWA coverage. |
 | `iwa_count_contributing` | Number of distinct IWAs contributing to the occupation-month cell. |
 | `oews_tot_emp_imputed` | oews_tot_emp_adjusted with missing employment filled with the median across unique linked SOC 2018 occupations. Used for the employment weights. |
 | `oews_tot_emp_adjusted` | Employment after the broad-code fallback: the exact-match value, or the broad code's employment split equally across its detailed child codes without their own OEWS row. |
@@ -159,7 +159,7 @@ SOC 2018 by month panel: apportioned OpenAI shares summed across IWAs, on the fu
 | `released_iwa_count` | Number of linked IWA labels that appear separately in the pinned OpenAI Signals release. |
 | `has_onet_iwa_mapping` | True when the occupation has at least one O*NET task-DWA-IWA link. |
 | `has_released_iwa_coverage` | True when at least one linked IWA appears separately in the OpenAI release and can contribute measured usage. |
-| `zero_fill_reason` | Why the full-universe exposure is conventionally filled with zero: no_onet_iwa_links, no_released_iwa_links, or blank when a released IWA can contribute. These flags describe estimability, not observed zero message use. |
+| `missing_exposure_reason` | Why occupation exposure is missing: no_onet_iwa_links, no_released_iwa_links, or blank when a released IWA can contribute. Numeric zero is reserved for occupations with released-IWA coverage. |
 
 ### `openai_soc2018_mean_summary.csv`
 
@@ -170,7 +170,7 @@ One row per SOC 2018 occupation with mean apportioned work-related OpenAI share 
 | `soc_2018` | Six-digit SOC 2018 occupation code. |
 | `title_2018` | SOC 2018 occupation title. |
 | `group_id` | Connected-component ID of the bipartite SOC 2010<->2018 crosswalk graph; each component can be one-to-one, one-to-many, many-to-one, or many-to-many. |
-| `mean_us_work_related_messages_iwa_share` | Mean of soc_2018_apportioned_share_of_messages across months for the work-related-U.S.-messages measure. |
+| `mean_us_work_related_messages_iwa_share` | Mean of soc_2018_apportioned_share_of_messages across months for the work-related-U.S.-messages measure; missing when no separately released linked IWA can contribute. |
 | `oews_tot_emp_imputed` | oews_tot_emp_adjusted with missing employment filled with the median across unique linked SOC 2018 occupations. Used for the employment weights. |
 | `oews_tot_emp_adjusted` | Employment after the broad-code fallback: the exact-match value, or the broad code's employment split equally across its detailed child codes without their own OEWS row. |
 | `oews_emp_was_imputed` | True when oews_tot_emp_adjusted is missing, so oews_tot_emp_imputed holds the median-employment fill value. |
@@ -183,7 +183,7 @@ One row per SOC 2018 occupation with mean apportioned work-related OpenAI share 
 | `released_iwa_count` | Number of linked IWA labels that appear separately in the pinned OpenAI Signals release. |
 | `has_onet_iwa_mapping` | True when the occupation has at least one O*NET task-DWA-IWA link. |
 | `has_released_iwa_coverage` | True when at least one linked IWA appears separately in the OpenAI release and can contribute measured usage. |
-| `zero_fill_reason` | Why the full-universe exposure is conventionally filled with zero: no_onet_iwa_links, no_released_iwa_links, or blank when a released IWA can contribute. These flags describe estimability, not observed zero message use. |
+| `missing_exposure_reason` | Why occupation exposure is missing: no_onet_iwa_links, no_released_iwa_links, or blank when a released IWA can contribute. Numeric zero is reserved for occupations with released-IWA coverage. |
 
 ### `openai_iwa_oews_month_checks.csv`
 

@@ -16,7 +16,7 @@
 5. For each OpenAI measure/month/IWA, allocate only by employment: `soc_2018_apportioned_share_of_messages = openai_iwa_share_of_messages * employment_weight_within_iwa`.
 6. Average the monthly SOC 2018 apportioned shares across all available months to produce the mean summary.
 
-No alternate exposure outputs are implemented. The link count columns remain in the static link and panel outputs as diagnostics for later methodological changes. The full SOC universe remains zero-filled for continuity with the existing output convention, but the coverage fields distinguish those conventional zeroes from occupations connected to released IWA labels.
+No alternate exposure outputs are implemented. The link count columns remain in the static link and panel outputs as diagnostics for later methodological changes. The full SOC universe is retained, but exposure is missing when an occupation has no separately released linked IWA. Numeric zero is reserved for covered occupations whose released mapped IWAs contribute zero.
 
 ## Outputs
 
@@ -65,25 +65,20 @@ The exposure outputs use employment apportionment only. As a diagnostic, the tab
 below compares the resulting occupation-level mean shares with equal allocation
 and three link-count-based ways of distributing IWA shares across linked
 occupations. These diagnostic allocations are not saved as exposure outputs.
-Results are shown both for the full 867-occupation universe and for the 796
-occupations linked to an IWA label released by OpenAI. The full-universe results
-include 71 common conventional zeroes, which can mechanically increase rank
-agreement. Pearson correlations and maximum absolute differences show that the
-level of the occupation exposure measure remains meaningfully sensitive to the
+Results use the 796 occupations linked to an IWA label released by OpenAI; the
+remaining 71 occupations have missing exposure and are not part of a correlation
+sample. Pearson correlations and maximum absolute differences show that the level
+of the occupation exposure measure remains meaningfully sensitive to the
 apportionment assumption.
 
 | openai measure | coverage sample | diagnostic apportionment | n occupations | pearson vs employment | spearman vs employment | mean abs difference | max abs difference |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| us_work_related_messages_iwa_share | full_soc_2018_universe | equal | 867 | 0.5033 | 0.8353 | 0.0011 | 0.0554 |
-| us_work_related_messages_iwa_share | full_soc_2018_universe | link_dwa_count | 867 | 0.5356 | 0.8340 | 0.0011 | 0.0506 |
-| us_work_related_messages_iwa_share | full_soc_2018_universe | link_task_count | 867 | 0.4665 | 0.8311 | 0.0011 | 0.0590 |
-| us_work_related_messages_iwa_share | full_soc_2018_universe | link_task_dwa_link_count | 867 | 0.4952 | 0.8306 | 0.0011 | 0.0553 |
-| us_work_related_messages_iwa_share | released_iwa_coverage_only | equal | 796 | 0.4974 | 0.7874 | 0.0012 | 0.0554 |
-| us_work_related_messages_iwa_share | released_iwa_coverage_only | link_dwa_count | 796 | 0.5303 | 0.7856 | 0.0012 | 0.0506 |
-| us_work_related_messages_iwa_share | released_iwa_coverage_only | link_task_count | 796 | 0.4604 | 0.7818 | 0.0012 | 0.0590 |
-| us_work_related_messages_iwa_share | released_iwa_coverage_only | link_task_dwa_link_count | 796 | 0.4894 | 0.7813 | 0.0012 | 0.0553 |
+| us_work_related_messages_iwa_share | released_iwa_coverage | equal | 796 | 0.4974 | 0.7874 | 0.0012 | 0.0554 |
+| us_work_related_messages_iwa_share | released_iwa_coverage | link_dwa_count | 796 | 0.5303 | 0.7856 | 0.0012 | 0.0506 |
+| us_work_related_messages_iwa_share | released_iwa_coverage | link_task_count | 796 | 0.4604 | 0.7818 | 0.0012 | 0.0590 |
+| us_work_related_messages_iwa_share | released_iwa_coverage | link_task_dwa_link_count | 796 | 0.4894 | 0.7813 | 0.0012 | 0.0553 |
 
-### Coverage And Zero-Fill Convention
+### Exposure Coverage And Missingness
 
 | coverage category | occupations | occupations with wage |
 | --- | --- | --- |
@@ -94,16 +89,17 @@ apportionment assumption.
 `no_onet_iwa_links` means the SOC occupation has no link to any IWA in the
 O*NET 30.2 task-DWA-IWA mapping. `no_released_iwa_links` means it has O*NET IWA
 links, but none of those labels appears separately in the OpenAI release (rare
-labels are grouped into `Other IWA`). The resulting zero is a full-universe
-fill convention, not evidence that ChatGPT usage for the occupation was
-observed to be zero. `released_iwa_coverage` identifies occupations for which
-at least one separately released IWA can contribute.
+labels are grouped into `Other IWA`). Exposure is missing for both categories,
+because occupation-level usage is not estimable from the separately released
+labels. `released_iwa_coverage` identifies occupations for which at least one
+separately released IWA can contribute; only those occupations can have a
+numeric exposure, including a genuine zero.
 
-### Zero Usage In Mean Summary
+### Missing And Zero Usage In Mean Summary
 
-| usage column | zero occupation count | nonzero occupation count |
-| --- | --- | --- |
-| mean_us_work_related_messages_iwa_share | 71 | 796 |
+| usage column | missing occupation count | zero occupation count | nonzero occupation count |
+| --- | --- | --- | --- |
+| mean_us_work_related_messages_iwa_share | 71 | 0 | 796 |
 
 ### Mean Summary Window
 

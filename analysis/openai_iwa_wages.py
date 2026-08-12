@@ -111,7 +111,7 @@ def reshape_wide_panel(df: pd.DataFrame) -> pd.DataFrame:
         "released_iwa_count",
         "has_onet_iwa_mapping",
         "has_released_iwa_coverage",
-        "zero_fill_reason",
+        "missing_exposure_reason",
     ]
     rows = []
     for measure, column in MEASURE_COLUMNS.items():
@@ -120,6 +120,16 @@ def reshape_wide_panel(df: pd.DataFrame) -> pd.DataFrame:
         sub[USAGE_COL] = df[column]
         rows.append(sub)
     panel = pd.concat(rows, ignore_index=True)
+    usage_missing = panel[USAGE_COL].isna()
+    expected_missing = ~panel["has_released_iwa_coverage"]
+    reason_missing = panel["missing_exposure_reason"].fillna("").ne("")
+    invalid = usage_missing.ne(expected_missing) | reason_missing.ne(expected_missing)
+    if invalid.any():
+        raise ValueError(
+            "Exposure missingness, released-IWA coverage, and missingness reason "
+            "must agree; invalid rows: "
+            f"{panel.loc[invalid, 'soc_2018'].head(10).tolist()}"
+        )
     return panel[
         [
             "openai_measure",
@@ -139,7 +149,7 @@ def reshape_wide_panel(df: pd.DataFrame) -> pd.DataFrame:
             "released_iwa_count",
             "has_onet_iwa_mapping",
             "has_released_iwa_coverage",
-            "zero_fill_reason",
+            "missing_exposure_reason",
         ]
     ]
 
@@ -512,14 +522,26 @@ def write_report(
         panel.groupby("openai_measure", as_index=False)
         .agg(
             occupations=("soc_2018", "nunique"),
+            occupations_with_exposure=(USAGE_COL, "count"),
             occupations_with_wage=(WAGE_COL, "count"),
+            analysis_sample=(
+                "soc_2018",
+                lambda soc: (
+                    panel.loc[soc.index, [USAGE_COL, WAGE_COL]]
+                    .notna()
+                    .all(axis=1)
+                    .sum()
+                ),
+            ),
         )
         .replace({"openai_measure": MEASURE_LABELS})
     )
     coverage = (
         panel.assign(
             coverage_category=lambda df: (
-                df["zero_fill_reason"].fillna("").replace("", "released_iwa_coverage")
+                df["missing_exposure_reason"]
+                .fillna("")
+                .replace("", "released_iwa_coverage")
             )
         )
         .groupby("coverage_category", as_index=False)
@@ -581,11 +603,11 @@ employment-weighted and unweighted Pearson/Spearman correlations.
 - Correlations use p1/p99 winsorized usage values within each OpenAI measure
   and usage variant.
 - Weighted correlations use `oews_tot_emp_imputed` as weights.
-- The full 867-occupation universe is retained. A zero with
-  `zero_fill_reason=no_onet_iwa_links` means the occupation has no O*NET IWA
+- The full 867-occupation universe is retained. Missing exposure with
+  `missing_exposure_reason=no_onet_iwa_links` means the occupation has no O*NET IWA
   mapping; `no_released_iwa_links` means it has IWA mappings but none appears
-  separately in the OpenAI release. Those are coverage conventions, not
-  observations of zero ChatGPT use.
+  separately in the OpenAI release. Exposure is missing in both cases; numeric
+  zero is reserved for occupations with released-IWA coverage.
 """
     path = out_dir / "openai_usage_wage_report.md"
     path.write_text(report, encoding="utf-8")
@@ -637,7 +659,8 @@ def write_output_codebook(
                     (
                         USAGE_COL,
                         "Mean employment-apportioned OpenAI message share for "
-                        "the occupation across available months.",
+                        "the occupation across available months; missing when "
+                        "no separately released linked IWA can contribute.",
                     ),
                     (
                         EMP_COL,
@@ -684,10 +707,10 @@ def write_output_codebook(
                         "OpenAI release.",
                     ),
                     (
-                        "zero_fill_reason",
-                        "Coverage reason for a conventional full-universe zero: "
-                        "no_onet_iwa_links, no_released_iwa_links, or blank when "
-                        "released-label coverage exists.",
+                        "missing_exposure_reason",
+                        "Why exposure is missing: no_onet_iwa_links, "
+                        "no_released_iwa_links, or blank when released-label "
+                        "coverage exists.",
                     ),
                     (
                         PER_MILLION_WORKERS_COL,
