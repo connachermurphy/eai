@@ -25,16 +25,33 @@ occupation codes through the O*NET 20.1 task statements.
 
 ### OpenAI Signals
 
-The local OpenAI Signals files live under
-`input/oai_260616/data-download-csv`. The OpenAI IWA pipeline currently uses:
+Source: [OpenAI Signals data download](https://openai.com/signals/data-download/).
 
-- `usa_share_of_messages_by_onet_iwa_month.csv`
+The local OpenAI Signals files live under
+`input/oai_260616/data-download-csv`. The OpenAI IWA pipeline uses only:
+
 - `usa_share_of_work_related_messages_by_onet_iwa_month.csv`
 
-Both files contain monthly `share_of_messages` values. The local release README
-defines these shares as differentially private weighted shares in `[0, 1]`.
-The currently generated panel covers 21 months, from `2024-07-01` through
-`2026-03-01`.
+The all-U.S.-message IWA file is intentionally excluded. In Signals v1.1, the
+work-related file is formally `P(iwa_cleaned | month, work_related)`: among
+work-related U.S. messages each month, the fraction classified to each O*NET
+IWA category. Work-relatedness and IWA are prompt-based model annotations, not
+observed occupations or self-reported attributes.
+
+The release is a privacy-protected, day-weighted sample of 300,000 consumer
+messages per month sent by accounts with a declared age of at least 18. It
+excludes enterprise messages, users who deleted their accounts or opted out of
+training use, and Codex, so it likely understates business use. IWA shares are
+differentially private proportions in `[0, 1]` rounded to five decimal places.
+Rare IWA labels are grouped into `Other IWA` for privacy and robustness. The
+panel covers 21 months, from `2024-07-01` through `2026-03-01`.
+
+`config/openai_iwa_sources.json` pins the Signals v1.1 release URL, coverage
+window, exact source files, file sizes, and SHA-256 hashes, as well as the
+O*NET mapping, SOC universe, and OEWS input hashes. The build rejects files
+whose schema, keys, dates, label coverage, precision, ranges, monthly totals,
+size, or checksum differs from that contract and writes the active inputs to
+`output/openai_iwa_oews/provenance.json`.
 
 ### O*NET 20.1
 
@@ -68,8 +85,9 @@ Important year distinction:
 - `occupational_characteristics.py --oews-year 2024 --aei-only` writes the
   2024-tagged AEI/OEWS panel used by the net automation wage analysis.
 - `pipeline/build_openai_iwa_oews.py` defaults to May 2024 OEWS.
-- `analysis/openai_iwa_wages.py` and `analysis/net_automation_wages.py` use
-  2024 OEWS-based inputs by default.
+- `analysis/openai_iwa_wages.py` reads and validates the explicit `oews_year`
+  carried by its input. `analysis/net_automation_wages.py` uses a 2024
+  OEWS-based input by default.
 
 ### SOC Crosswalk
 
@@ -312,7 +330,7 @@ uv run pipeline/build_openai_iwa_oews.py
 
 The script combines:
 
-- OpenAI monthly IWA shares.
+- OpenAI monthly work-related U.S. message IWA shares.
 - O*NET 30.2 IWA-to-occupation links.
 - May 2024 OEWS employment and wage data.
 - The SOC 2018 universe and crosswalk groups.
@@ -322,10 +340,11 @@ The script combines:
 1. Collapse the O*NET 30.2 IWA mapping to one row per `iwa_id` by six-digit
    `soc_2018`.
 2. Merge May 2024 OEWS to SOC 2018 using exact SOC matches plus the repo's
-   simple trailing-zero broad-code fallback. This does not allocate every OEWS
-   aggregate reporting code to SOC 2018 child occupations; for example,
-   `25-2052` is not split across `25-2055` and `25-2056` in the current OpenAI
-   pipeline.
+   shared simple trailing-zero broad-code fallback in `eai/oews.py`. This does
+   not allocate every OEWS aggregate reporting code to SOC 2018 child
+   occupations; for example, `25-2052` is not split across `25-2055` and
+   `25-2056`. Adding an official hybrid-aggregate-to-SOC crosswalk would be a
+   repo-wide OEWS enhancement, not an OpenAI-only exception.
 3. Impute missing linked SOC 2018 employment to the median employment among
    unique linked SOC 2018 occupations with OEWS employment. The current
    imputation value is 43,105.
@@ -341,41 +360,57 @@ sensitivity diagnostics comparing employment apportionment with equal allocation
 and link-count allocations, but those diagnostics are not saved as alternate
 exposure files.
 
-### OpenAI Measures
+### OpenAI Measure
 
-The two measures are:
-
-- `us_all_messages_iwa_share`: monthly IWA share among all U.S. consumer
-  ChatGPT messages.
-- `us_work_related_messages_iwa_share`: monthly IWA share among work-related
-  U.S. consumer ChatGPT messages.
-
-The mean summary output keeps these as wide columns:
-
-- `mean_us_all_messages_iwa_share`
-- `mean_us_work_related_messages_iwa_share`
+The only measure is `us_work_related_messages_iwa_share`, the monthly IWA share
+among messages classified as work-related within the U.S. consumer-message
+sample. The mean summary stores it as
+`mean_us_work_related_messages_iwa_share`. The pipeline does not attempt to
+derive a non-work series: the released work-related marginal is global while
+the IWA distributions are U.S.-specific, so subtraction would mix populations.
 
 ### Coverage And Interpretation
 
 Current generated outputs cover 867 SOC 2018 occupations and 21 months
 (`2024-07-01` through `2026-03-01`).
 
-OpenAI's `Other IWA` privacy bucket is intentionally left unallocated because it
-does not identify a specific O*NET IWA. As a result, the summed occupation-level
-mean shares are slightly below one:
+OpenAI's `Other IWA` privacy-and-robustness bucket is intentionally left
+unallocated because it does not identify a specific O*NET IWA. The summed
+occupation-level mean work-related share is therefore about 0.9842 rather than
+one.
 
-- all U.S. messages: about 0.9826
-- work-related U.S. messages: about 0.9842
+The output retains all 867 SOC 2018 occupations. It uses zero as a
+full-universe fill convention when no separately released IWA can contribute,
+but the following columns preserve the reason:
 
-Occupations with no allocated released-IWA usage are assigned zero in the monthly
-and mean SOC 2018 summaries. These zeroes mean zero usage from the released,
-mapped IWA categories after allocation.
+- `onet_iwa_count` and `has_onet_iwa_mapping`: whether the occupation has any
+  link in the O*NET 30.2 task-DWA-IWA mapping.
+- `released_iwa_count` and `has_released_iwa_coverage`: whether any linked IWA
+  appears separately in the OpenAI release.
+- `zero_fill_reason`: `no_onet_iwa_links`, `no_released_iwa_links`, or blank
+  when separately released IWA coverage exists.
+
+In the pinned release, 69 occupations have no O*NET IWA links at all. Another
+two (`47-5051` and `53-7031`) have O*NET IWA links, but only to labels that are
+not separately released (rare labels are grouped into `Other IWA`). Thus these
+71 zeroes are coverage conventions, not observations that occupation-specific
+ChatGPT use was zero. Forty-nine of the 71 have OEWS wages and would otherwise
+enter the wage correlations. The remaining 796 occupations have at least one
+separately released IWA link.
+
+This treatment is closest to the repo's AEI convention, which zero-fills absent
+released task usage. It differs from the EconEvals output, which retains missing
+exposure for occupations outside its task-scored coverage. The OpenAI outputs
+keep zeroes for full-universe compatibility while adding explicit coverage
+flags so analyses can restrict to estimable released-IWA support.
 
 The measurement is sensitive to the apportionment assumption. Current report
 diagnostics show employment-vs-diagnostic Spearman correlations around 0.82 to
-0.84, but Pearson correlations around 0.45 to 0.54. This suggests rank ordering
-is fairly stable, while the level of the occupation exposure measure is
-meaningfully affected by the allocation rule.
+0.84 on the full 867-occupation universe and about 0.78 to 0.79 on the 796
+occupations with released-IWA coverage. Shared conventional zeroes mechanically
+raise the full-universe rank correlations. Pearson correlations are around 0.45
+to 0.54, so the level of the occupation exposure measure remains meaningfully
+affected by the allocation rule.
 
 ### Outputs
 
@@ -386,7 +421,7 @@ meaningfully affected by the allocation rule.
 - `output/openai_iwa_oews/openai_iwa_soc2018_month_panel.csv`: IWA by SOC 2018
   by month link panel.
 - `output/openai_iwa_oews/openai_soc2018_month_summary.csv`: SOC 2018 by month
-  summary, 36,414 rows.
+  work-related summary, 18,207 rows.
 - `output/openai_iwa_oews/openai_soc2018_mean_summary.csv`: SOC 2018 mean
   summary, 867 rows.
 - `output/openai_iwa_oews/openai_iwa_unmatched.csv`: currently the unallocated
@@ -397,6 +432,8 @@ meaningfully affected by the allocation rule.
   and allocation checks.
 - `output/openai_iwa_oews/iwa_openai_oews_report.md`: method, coverage, checks,
   zero counts, and apportionment-sensitivity diagnostics.
+- `output/openai_iwa_oews/provenance.json`: machine-readable pinned source and
+  dependency provenance for the generated artifacts.
 
 ## Wage Analyses
 
@@ -427,8 +464,9 @@ Script: `analysis/openai_iwa_wages.py`
 
 Default input: `output/openai_iwa_oews/openai_soc2018_mean_summary.csv`
 
-The script reshapes the two OpenAI mean-share columns internally and compares
-them with May 2024 OEWS annual mean wages. It reports:
+The script reads the work-related OpenAI mean-share column and compares it with
+OEWS annual mean wages. It validates the input's explicit `oews_year` and uses
+that year in the output panel, report, codebook, and figure labels. It reports:
 
 - `Mean apportioned share`: the monthly IWA-to-SOC 2018 usage share averaged
   across months.
@@ -511,8 +549,9 @@ each release's `metadata.json`).
 Generated outputs are ignored by default. `output/.gitignore` allowlists a
 small set of committed review artifacts — crosswalk tables, small IWA-mapping
 outputs, wage-analysis outputs, the OpenAI mean summary, and every
-`codebook.md` — so they are available from a clean checkout without running
-Python. User-facing occupation CSVs are committed under `distribution/` and
+`codebook.md` — plus the OpenAI input `provenance.json` — so they are available
+from a clean checkout without running Python. User-facing occupation CSVs are
+committed under `distribution/` and
 synced from the generated `output/` files with
 `uv run python pipeline/sync_distribution.py`. Run
 `uv run python pipeline/sync_distribution.py --check` to verify the distribution
@@ -534,14 +573,19 @@ outputs contain dates, figures, or generated report text.
   privacy bucket to occupations without an identified IWA, but it means the
   occupation-level OpenAI shares sum to mapped released-IWA usage rather than the
   full OpenAI source total.
+- Full-universe zeroes with `no_onet_iwa_links` or `no_released_iwa_links` are
+  coverage conventions, not observed zero usage. Downstream analyses should use
+  `has_released_iwa_coverage` when estimability matters.
 - Employment apportionment is the only active OpenAI IWA allocation rule. The
   sensitivity diagnostics should be revisited before treating levels as
   production measures.
-- OEWS matching in the OpenAI IWA pipeline uses exact SOC matches plus a simple
-  trailing-zero broad-code fallback. It does not use the SOC 2010 to SOC 2018
-  crosswalk or `group_id` to allocate other OEWS aggregate reporting codes, so
-  known aggregates such as `25-2052` remain unmatched to `25-2055` and
-  `25-2056` and are handled by median employment imputation.
+- OEWS matching in the OpenAI IWA pipeline uses the shared `eai/oews.py` exact
+  SOC matches plus simple trailing-zero broad-code fallback. It does not use
+  the SOC 2010 to SOC 2018 crosswalk or `group_id` to allocate other OEWS
+  aggregate reporting codes, so known aggregates such as `25-2052` remain
+  unmatched to `25-2055` and `25-2056` and are handled by median employment
+  imputation. A robust hybrid-code crosswalk should be implemented consistently
+  for every consumer of the shared OEWS lookup.
 - SOC 2010 and SOC 2018 panels are not directly interchangeable. Use `group_id`
   for harmonized grouping and diagnostics, but do not treat connected components
   as the employment-allocation rule.

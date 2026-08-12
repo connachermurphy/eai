@@ -20,9 +20,12 @@ employment, wages, and usage/exposure measures.
 - Anthropic Economic Index (AEI): task-level usage releases from Hugging Face.
   The repo currently handles September 2025, January 2026, and March 2026
   releases for both Claude.ai and first-party API.
-- OpenAI Signals release: local CSVs under
-  `input/oai_260616/data-download-csv`, including monthly O*NET IWA shares for
-  all U.S. messages and work-related U.S. messages.
+- [OpenAI Signals v1.1](https://openai.com/signals/data-download/): the pipeline
+  uses the monthly O*NET IWA shares among
+  work-related U.S. consumer messages in
+  `input/oai_260616/data-download-csv`. The all-message series is intentionally
+  excluded. Exact source and dependency hashes are pinned in
+  `config/openai_iwa_sources.json`.
 - O*NET 20.1 task statements: used for the AEI task-to-occupation pipeline.
 - O*NET 30.2 database: used for Intermediate Work Activity (IWA), Detailed Work
   Activity (DWA), and task-to-DWA mappings.
@@ -74,8 +77,9 @@ uv run analysis/openai_iwa_wages.py
 uv run analysis/cross_release_correlation.py
 ```
 
-Verify that the committed OpenAI review artifacts contain both Signals series
-and pass their coverage and allocation checks:
+Verify that the committed OpenAI review artifacts contain only the work-related
+Signals series and pass provenance, coverage, allocation, and downstream
+freshness checks:
 
 ```bash
 uv run python pipeline/check_openai_outputs.py
@@ -152,8 +156,8 @@ verify they are current.
 - `openai_soc2018_month_summary.csv`: SOC 2018 by month panel with
   employment-apportioned OpenAI IWA shares.
 - `openai_soc2018_mean_summary.csv`: one row per SOC 2018 occupation, with mean
-  all-message and work-related OpenAI IWA shares across all available months
-  (committed).
+  work-related OpenAI IWA shares across all available months and explicit IWA
+  mapping/released-label coverage flags (committed).
 - `openai_iwa_unmatched.csv`: unallocated OpenAI IWA rows, currently the
   `Other IWA` privacy bucket (committed review artifact).
 - `openai_iwa_oews_month_checks.csv` and `openai_iwa_oews_weight_checks.csv`:
@@ -161,6 +165,8 @@ verify they are current.
   larger IWA-level weight checks remain regenerable.
 - `iwa_openai_oews_report.md`: committed source coverage, allocation checks,
   zero-usage counts, and apportionment-sensitivity diagnostics.
+- `provenance.json`: committed machine-readable source versions, file sizes,
+  and SHA-256 hashes for the direct inputs.
 
 ### Wage And Cross-Release Analyses
 
@@ -214,6 +220,10 @@ not committed; rebuild them with `uv run python pipeline/build_iwa_onet_mapping.
   exposure outputs are produced.
 - The OpenAI `Other IWA` privacy bucket is not allocated to occupations because
   it does not identify a specific O*NET IWA.
+- Full-universe output rows with no separately released IWA support are kept at
+  zero for compatibility, but `has_onet_iwa_mapping`,
+  `has_released_iwa_coverage`, and `zero_fill_reason` distinguish these
+  conventional fills from observations with released-label coverage.
 - Missing OEWS employment is imputed with the median across occupations before
   employment weighting; imputed rows are flagged with `oews_emp_was_imputed`.
 - Scale caveat: `_pc` columns in the AEI occupation panels are per worker,

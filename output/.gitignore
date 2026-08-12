@@ -29,3 +29,4 @@ onet/iwa_mapping/iwa_occupation_links.csv
 !openai_iwa_oews/openai_iwa_unmatched.csv
 !openai_iwa_oews/openai_iwa_oews_month_checks.csv
 !openai_iwa_oews/iwa_openai_oews_report.md
+!openai_iwa_oews/provenance.json

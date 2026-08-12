@@ -36,12 +36,10 @@ POINT_SIZE_LOWER = 0.05
 POINT_SIZE_UPPER = 0.95
 
 MEASURE_LABELS = {
-    "us_all_messages_iwa_share": "All U.S. messages",
     "us_work_related_messages_iwa_share": "Work-related U.S. messages",
 }
 
 MEASURE_COLUMNS = {
-    "us_all_messages_iwa_share": "mean_us_all_messages_iwa_share",
     "us_work_related_messages_iwa_share": "mean_us_work_related_messages_iwa_share",
 }
 
@@ -108,6 +106,12 @@ def reshape_wide_panel(df: pd.DataFrame) -> pd.DataFrame:
         "oews_a_median",
         "oews_broad_match",
         "oews_soc_2018_broad",
+        "oews_year",
+        "onet_iwa_count",
+        "released_iwa_count",
+        "has_onet_iwa_mapping",
+        "has_released_iwa_coverage",
+        "zero_fill_reason",
     ]
     rows = []
     for measure, column in MEASURE_COLUMNS.items():
@@ -130,8 +134,27 @@ def reshape_wide_panel(df: pd.DataFrame) -> pd.DataFrame:
             "oews_a_median",
             "oews_broad_match",
             "oews_soc_2018_broad",
+            "oews_year",
+            "onet_iwa_count",
+            "released_iwa_count",
+            "has_onet_iwa_mapping",
+            "has_released_iwa_coverage",
+            "zero_fill_reason",
         ]
     ]
+
+
+def validate_oews_year(df: pd.DataFrame) -> int:
+    """Require one explicit, integral OEWS year in the input panel."""
+    if "oews_year" not in df.columns:
+        raise ValueError("Input panel is missing required column: oews_year")
+    years = pd.to_numeric(df["oews_year"], errors="coerce")
+    if years.isna().any() or not np.isfinite(years).all():
+        raise ValueError("Input panel contains missing or invalid oews_year values")
+    unique = years.unique()
+    if len(unique) != 1 or unique[0] != int(unique[0]):
+        raise ValueError(f"Expected one integral OEWS year, found {unique.tolist()}")
+    return int(unique[0])
 
 
 def validate_winsor_bounds(lower: float, upper: float) -> None:
@@ -365,11 +388,11 @@ def add_panel_heading(
     )
 
 
-def figure_note(width: int) -> str:
+def figure_note(width: int, oews_year: int) -> str:
     """Return wrapped figure notes."""
     text = (
         "Sources: OpenAI Signals IWA monthly files, O*NET 30.2, and BLS OEWS "
-        "May 2024 national estimates. Usage is employment-apportioned from IWA "
+        f"May {oews_year} national estimates. Usage is employment-apportioned from IWA "
         "to SOC 2018, averaged across months, and winsorized p1/p99 within each "
         "OpenAI measure for plotting and correlations. Marker size is imputed "
         "employment clipped p5/p95. Gray line is employment-weighted OLS."
@@ -382,16 +405,25 @@ def save_scatter(
     correlations: pd.DataFrame,
     usage_col: str,
     out_dir: Path,
+    oews_year: int,
 ) -> Path:
-    """Save a two-panel scatter of usage against wages."""
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.8), sharey=True)
+    """Save a scatter of usage against wages for each active measure."""
+    measures = sorted(df["openai_measure"].unique())
+    fig, axes_grid = plt.subplots(
+        1,
+        len(measures),
+        figsize=(6.4 * len(measures), 4.8),
+        sharey=True,
+        squeeze=False,
+    )
+    axes = axes_grid[0]
     size_bounds = employment_size_bounds(df)
     plot_col = winsor_col(usage_col)
     meta = USAGE_VARIANTS[usage_col]
 
     for ax, (measure, sub) in zip(
         axes,
-        df.groupby("openai_measure"),
+        ((measure, df[df["openai_measure"] == measure]) for measure in measures),
         strict=True,
     ):
         plot_df = sub[[plot_col, WAGE_COL, EMP_COL]].dropna()
@@ -430,10 +462,17 @@ def save_scatter(
             ax.xaxis.set_major_formatter(ticker.FuncFormatter(format_per_million))
         ax.yaxis.set_major_formatter(ticker.FuncFormatter(format_wage))
 
-    axes[0].set_ylabel("2024 OEWS annual mean wage")
+    axes[0].set_ylabel(f"{oews_year} OEWS annual mean wage")
     fig.suptitle(f"{meta['label']} and wages", fontsize=15)
-    fig.subplots_adjust(left=0.075, right=0.985, top=0.78, bottom=0.28, wspace=0.15)
-    fig.text(0.02, 0.035, figure_note(150), ha="left", va="bottom", fontsize=8)
+    fig.subplots_adjust(left=0.13, right=0.98, top=0.78, bottom=0.30)
+    fig.text(
+        0.02,
+        0.035,
+        figure_note(90 * len(measures), oews_year),
+        ha="left",
+        va="bottom",
+        fontsize=8,
+    )
 
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = "mean_share" if usage_col == USAGE_COL else "mean_share_per_million_workers"
@@ -449,6 +488,7 @@ def write_report(
     panel: pd.DataFrame,
     correlations: pd.DataFrame,
     figure_paths: list[Path],
+    oews_year: int,
 ) -> Path:
     """Write a compact Markdown report for the analysis outputs."""
     corr_view = correlations[
@@ -476,6 +516,18 @@ def write_report(
         )
         .replace({"openai_measure": MEASURE_LABELS})
     )
+    coverage = (
+        panel.assign(
+            coverage_category=lambda df: (
+                df["zero_fill_reason"].fillna("").replace("", "released_iwa_coverage")
+            )
+        )
+        .groupby("coverage_category", as_index=False)
+        .agg(
+            occupations=("soc_2018", "nunique"),
+            occupations_with_wage=(WAGE_COL, "count"),
+        )
+    )
 
     def markdown_table(df: pd.DataFrame) -> str:
         rows = [
@@ -497,14 +549,17 @@ def write_report(
 
 Input panel: `{panel_path}`
 
-This analysis reads the wide across-month mean OpenAI IWA occupation usage file,
-reshapes the two usage columns internally, and compares usage with 2024 OEWS annual
-mean wages. It reports both employment-weighted and unweighted Pearson/Spearman
-correlations.
+This analysis reads the across-month mean work-related OpenAI IWA occupation usage
+file and compares usage with {oews_year} OEWS annual mean wages. It reports both
+employment-weighted and unweighted Pearson/Spearman correlations.
 
 ## Coverage
 
 {markdown_table(summary)}
+
+### IWA mapping and released-label coverage
+
+{markdown_table(coverage)}
 
 ## Correlations
 
@@ -526,13 +581,23 @@ correlations.
 - Correlations use p1/p99 winsorized usage values within each OpenAI measure
   and usage variant.
 - Weighted correlations use `oews_tot_emp_imputed` as weights.
+- The full 867-occupation universe is retained. A zero with
+  `zero_fill_reason=no_onet_iwa_links` means the occupation has no O*NET IWA
+  mapping; `no_released_iwa_links` means it has IWA mappings but none appears
+  separately in the OpenAI release. Those are coverage conventions, not
+  observations of zero ChatGPT use.
 """
     path = out_dir / "openai_usage_wage_report.md"
     path.write_text(report, encoding="utf-8")
     return path
 
 
-def write_output_codebook(out_dir: Path, winsor_lower: float, winsor_upper: float):
+def write_output_codebook(
+    out_dir: Path,
+    winsor_lower: float,
+    winsor_upper: float,
+    oews_year: int,
+) -> None:
     """Write the codebook for the outputs in this directory."""
     winsor_def = f"winsorized at the {winsor_lower:g}/{winsor_upper:g} quantiles"
     update_codebook(
@@ -543,7 +608,8 @@ def write_output_codebook(out_dir: Path, winsor_lower: float, winsor_upper: floa
         intro=(
             "Built from openai_soc2018_mean_summary.csv (see "
             "output/openai_iwa_oews/codebook.md for the input's variables). "
-            "Usage shares are proportions in [0, 1]. Note the scale "
+            "Only the work-related U.S. message series is analyzed. Usage "
+            "shares are proportions in [0, 1]. Note the scale "
             "difference from the AEI panels: mean_share_per_million_workers "
             "is scaled per million workers, while the AEI `_pc` columns are "
             "per worker."
@@ -558,7 +624,7 @@ def write_output_codebook(out_dir: Path, winsor_lower: float, winsor_upper: floa
                 "columns": [
                     (
                         "openai_measure",
-                        "OpenAI Signals series: us_all_messages_iwa_share or "
+                        "OpenAI Signals series; this work-only analysis contains "
                         "us_work_related_messages_iwa_share.",
                     ),
                     ("soc_2018", "Six-digit SOC 2018 occupation code."),
@@ -589,7 +655,7 @@ def write_output_codebook(out_dir: Path, winsor_lower: float, winsor_upper: floa
                         "True when oews_tot_emp_adjusted is missing, so "
                         f"{EMP_COL} holds the median-employment fill value.",
                     ),
-                    (WAGE_COL, "OEWS annual mean wage (May 2024)."),
+                    (WAGE_COL, f"OEWS annual mean wage (May {oews_year})."),
                     ("oews_a_median", "OEWS annual median wage."),
                     (
                         "oews_broad_match",
@@ -598,6 +664,30 @@ def write_output_codebook(out_dir: Path, winsor_lower: float, winsor_upper: floa
                     (
                         "oews_soc_2018_broad",
                         "Broad code used for the fallback; NA for exact matches.",
+                    ),
+                    ("oews_year", "OEWS reference year for employment and wages."),
+                    (
+                        "onet_iwa_count",
+                        "Number of O*NET 30.2 IWAs linked to the occupation.",
+                    ),
+                    (
+                        "released_iwa_count",
+                        "Number of linked IWA labels released separately by OpenAI.",
+                    ),
+                    (
+                        "has_onet_iwa_mapping",
+                        "True when the occupation has at least one O*NET IWA link.",
+                    ),
+                    (
+                        "has_released_iwa_coverage",
+                        "True when a linked IWA appears separately in the "
+                        "OpenAI release.",
+                    ),
+                    (
+                        "zero_fill_reason",
+                        "Coverage reason for a conventional full-universe zero: "
+                        "no_onet_iwa_links, no_released_iwa_links, or blank when "
+                        "released-label coverage exists.",
                     ),
                     (
                         PER_MILLION_WORKERS_COL,
@@ -693,6 +783,7 @@ def main() -> None:
         raise FileNotFoundError(f"Missing input panel: {args.panel}")
 
     wide_panel = pd.read_csv(args.panel)
+    oews_year = validate_oews_year(wide_panel)
     panel = reshape_wide_panel(wide_panel)
     log.info(
         "Loaded %s: %d occupations, %d analysis rows",
@@ -719,12 +810,23 @@ def main() -> None:
     log.info("Saved correlations: %s", corr_path)
     log.info("Saved winsor bounds: %s", bounds_path)
 
-    write_output_codebook(args.out, args.winsor_lower, args.winsor_upper)
+    write_output_codebook(
+        args.out,
+        args.winsor_lower,
+        args.winsor_upper,
+        oews_year,
+    )
 
     figure_dir = args.out / "figures"
     figure_paths = [
-        save_scatter(panel, correlations, USAGE_COL, figure_dir),
-        save_scatter(panel, correlations, PER_MILLION_WORKERS_COL, figure_dir),
+        save_scatter(panel, correlations, USAGE_COL, figure_dir, oews_year),
+        save_scatter(
+            panel,
+            correlations,
+            PER_MILLION_WORKERS_COL,
+            figure_dir,
+            oews_year,
+        ),
     ]
     for path in figure_paths:
         log.info("Saved figure: %s", path)
@@ -735,6 +837,7 @@ def main() -> None:
         panel,
         correlations,
         figure_paths,
+        oews_year,
     )
     log.info("Saved report: %s", report_path)
 
