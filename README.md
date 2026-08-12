@@ -105,6 +105,9 @@ the generated files in `output/`:
 - `distribution/occupations_econevals.csv`
 - `distribution/occupations_eloundou_et_al.csv`
 - `distribution/occupations_aei_auto_aug_2025_03_27.csv`
+- `distribution/occupations_openai.csv`: work-related U.S. OpenAI Signals IWA
+  exposure by SOC 2018 occupation, with released-IWA coverage and
+  missing-exposure fields.
 
 After regenerating outputs, run `uv run python pipeline/sync_distribution.py`
 to refresh them, or `uv run python pipeline/sync_distribution.py --check` to

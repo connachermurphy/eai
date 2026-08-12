@@ -11,11 +11,18 @@ from pathlib import Path
 OUTPUT_DIR = Path("output")
 DISTRIBUTION_DIR = Path("distribution")
 
-DISTRIBUTION_FILES = (
-    "occupations_aei.csv",
-    "occupations_econevals.csv",
-    "occupations_eloundou_et_al.csv",
-    "occupations_aei_auto_aug_2025_03_27.csv",
+DISTRIBUTION_MAPPINGS = (
+    ("occupations_aei.csv", "occupations_aei.csv"),
+    ("occupations_econevals.csv", "occupations_econevals.csv"),
+    ("occupations_eloundou_et_al.csv", "occupations_eloundou_et_al.csv"),
+    (
+        "occupations_aei_auto_aug_2025_03_27.csv",
+        "occupations_aei_auto_aug_2025_03_27.csv",
+    ),
+    (
+        "openai_iwa_oews/openai_soc2018_mean_summary.csv",
+        "occupations_openai.csv",
+    ),
 )
 
 
@@ -33,8 +40,8 @@ def parse_args() -> argparse.Namespace:
 
 def distribution_pairs() -> list[tuple[Path, Path]]:
     return [
-        (OUTPUT_DIR / filename, DISTRIBUTION_DIR / filename)
-        for filename in DISTRIBUTION_FILES
+        (OUTPUT_DIR / source, DISTRIBUTION_DIR / destination)
+        for source, destination in DISTRIBUTION_MAPPINGS
     ]
 
 

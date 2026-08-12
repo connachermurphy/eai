@@ -422,6 +422,10 @@ exposure measure remains meaningfully affected by the allocation rule.
   work-related summary, 18,207 rows.
 - `output/openai_iwa_oews/openai_soc2018_mean_summary.csv`: SOC 2018 mean
   summary, 867 rows.
+- `distribution/occupations_openai.csv`: committed clean-checkout copy of the
+  SOC 2018 mean summary for distribution. It retains the work-related-only
+  measure, all 867 occupations, and the 796-covered/71-missing exposure
+  contract.
 - `output/openai_iwa_oews/openai_iwa_unmatched.csv`: currently the unallocated
   `Other IWA` rows.
 - `output/openai_iwa_oews/openai_iwa_oews_month_checks.csv`: month-level source,

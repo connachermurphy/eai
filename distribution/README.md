@@ -10,6 +10,9 @@ Included files:
 - `occupations_econevals.csv`
 - `occupations_eloundou_et_al.csv`
 - `occupations_aei_auto_aug_2025_03_27.csv`
+- `occupations_openai.csv`: work-related U.S. OpenAI Signals IWA exposure by
+  SOC 2018 occupation, including released-IWA coverage and missing-exposure
+  fields.
 
 After regenerating the source outputs, update these copies with:
 
