@@ -48,14 +48,12 @@ def parse_args() -> argparse.Namespace:
 
 
 def distribution_pairs(only: list[str] | None = None) -> list[tuple[Path, Path]]:
-    pairs = [
+    selected = set(only) if only is not None else None
+    return [
         (OUTPUT_DIR / source, DISTRIBUTION_DIR / destination)
         for source, destination in DISTRIBUTION_MAPPINGS
+        if selected is None or destination in selected
     ]
-    if only is None:
-        return pairs
-    selected = set(only)
-    return [pair for pair in pairs if pair[1].name in selected]
 
 
 def check_distribution(only: list[str] | None = None) -> int:
@@ -90,6 +88,7 @@ def sync_distribution(only: list[str] | None = None) -> int:
         return 1
 
     for source, destination in distribution_pairs(only):
+        destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination)
         print(f"copied {source} -> {destination}")
     return 0
