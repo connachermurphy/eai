@@ -1,0 +1,40 @@
+{
+  "active_openai_measure": "us_work_related_messages_iwa_share",
+  "generator": "pipeline/build_openai_iwa_oews.py",
+  "oews": {
+    "bytes": 277770,
+    "path": "output/oews/national_M2024_dl.csv",
+    "sha256": "f953ddff38a1b2b03577835684479f99a4f7bcbd0a79699df69dd5345e879b81",
+    "year": 2024
+  },
+  "onet_iwa_mapping": {
+    "bytes": 7973673,
+    "path": "output/onet/iwa_mapping/iwa_to_onet_soc_via_tasks_detail.csv",
+    "release_version": "30.2",
+    "sha256": "3f52b25b8d4af9376f08fd2202a53a50b5e7e17e1d6766512647892e13cfcf39"
+  },
+  "openai_signals": {
+    "coverage_end": "2026-03-01",
+    "coverage_start": "2024-07-01",
+    "expected_iwa_labels": 165,
+    "expected_months": 21,
+    "files": {
+      "README.pdf": {
+        "bytes": 522991,
+        "sha256": "7470f060640913310523ac2307b9980fd7438a63d54bb345c53754ac9ea575ca"
+      },
+      "usa_share_of_work_related_messages_by_onet_iwa_month.csv": {
+        "bytes": 114297,
+        "sha256": "ae98b4710e53960b54fd139811b5274b26e4628187a2652057aac3b8915d9620"
+      }
+    },
+    "release_version": "1.1",
+    "source_url": "https://openai.com/signals/data-download/"
+  },
+  "schema_version": 1,
+  "soc_2018_universe": {
+    "bytes": 41938,
+    "path": "output/onet/soc_2018_to_group.csv",
+    "sha256": "06dce60a0fded709e760d24d3960112b1e767e2007b2ecbc45ba00972f6ae56f"
+  }
+}

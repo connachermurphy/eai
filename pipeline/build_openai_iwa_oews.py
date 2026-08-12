@@ -4,20 +4,24 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date
+import hashlib
+import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from eai.codebook import update_codebook
+from eai.oews import build_soc_2018_oews_lookup
 from eai.utils import get_logger
 
 log = get_logger(__name__)
 
 DEFAULT_OEWS_YEAR = 2024
+SOURCE_TOTAL_TOLERANCE = 0.001
 
 OPENAI_INPUT_DIR = Path("input") / "oai_260616" / "data-download-csv"
+SOURCE_MANIFEST_PATH = Path("config") / "openai_iwa_sources.json"
 IWA_MAPPING_DIR = Path("output") / "onet" / "iwa_mapping"
 OUTPUT_DIR = Path("output") / "openai_iwa_oews"
 DATA_DIR = Path("output")
@@ -25,12 +29,6 @@ DATA_DIR = Path("output")
 IWA_DETAIL_PATH = IWA_MAPPING_DIR / "iwa_to_onet_soc_via_tasks_detail.csv"
 
 OPENAI_IWA_FILES = [
-    {
-        "file_name": "usa_share_of_messages_by_onet_iwa_month.csv",
-        "openai_measure": "us_all_messages_iwa_share",
-        "formal_definition": "P(iwa_cleaned | month)",
-        "denominator": "U.S. consumer ChatGPT messages",
-    },
     {
         "file_name": "usa_share_of_work_related_messages_by_onet_iwa_month.csv",
         "openai_measure": "us_work_related_messages_iwa_share",
@@ -40,7 +38,6 @@ OPENAI_IWA_FILES = [
 ]
 
 MEAN_SUMMARY_MEASURE_COLUMNS = {
-    "us_all_messages_iwa_share": "mean_us_all_messages_iwa_share",
     "us_work_related_messages_iwa_share": "mean_us_work_related_messages_iwa_share",
 }
 
@@ -73,6 +70,7 @@ PANEL_COLUMNS = [
     "oews_a_median",
     "oews_broad_match",
     "oews_soc_2018_broad",
+    "oews_year",
     "soc_2018_count_for_iwa",
     "iwa_count_for_soc_2018",
     "onet_soc_count",
@@ -102,7 +100,105 @@ def parse_args() -> argparse.Namespace:
         default=OUTPUT_DIR,
         help=f"Directory for generated outputs (default: {OUTPUT_DIR}).",
     )
+    parser.add_argument(
+        "--openai-input-dir",
+        type=Path,
+        default=OPENAI_INPUT_DIR,
+        help=(
+            "Directory containing the pinned OpenAI Signals release files "
+            f"(default: {OPENAI_INPUT_DIR})."
+        ),
+    )
+    parser.add_argument(
+        "--source-manifest",
+        type=Path,
+        default=SOURCE_MANIFEST_PATH,
+        help=(f"Pinned input checksum manifest (default: {SOURCE_MANIFEST_PATH})."),
+    )
     return parser.parse_args()
+
+
+def sha256_file(path: Path) -> str:
+    """Return the SHA-256 digest of a file."""
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def load_source_manifest(path: Path) -> dict[str, object]:
+    """Load the pinned input manifest."""
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing OpenAI input manifest: {path}")
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    if manifest.get("schema_version") != 1:
+        raise ValueError(
+            f"Unsupported OpenAI input manifest schema: {manifest.get('schema_version')}"
+        )
+    return manifest
+
+
+def validate_pinned_file(path: Path, spec: dict[str, object], label: str) -> None:
+    """Require one local input to match its pinned size and SHA-256 digest."""
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing pinned {label}: {path}")
+    expected_bytes = int(spec["bytes"])
+    actual_bytes = path.stat().st_size
+    if actual_bytes != expected_bytes:
+        raise ValueError(
+            f"Size mismatch for {path}: expected {expected_bytes}, got {actual_bytes}"
+        )
+    expected_sha256 = str(spec["sha256"])
+    actual_sha256 = sha256_file(path)
+    if actual_sha256 != expected_sha256:
+        raise ValueError(
+            f"SHA-256 mismatch for {path}: expected {expected_sha256}, "
+            f"got {actual_sha256}"
+        )
+
+
+def validate_build_inputs(
+    manifest: dict[str, object],
+    openai_input_dir: Path,
+    oews_year: int,
+) -> dict[str, object]:
+    """Validate every direct build input and return deterministic provenance."""
+    openai_spec = manifest["openai_signals"]
+    for filename, spec in openai_spec["files"].items():
+        validate_pinned_file(openai_input_dir / filename, spec, "OpenAI Signals file")
+
+    mapping_spec = manifest["onet_iwa_mapping"]
+    validate_pinned_file(
+        Path(str(mapping_spec["path"])),
+        mapping_spec,
+        "O*NET IWA mapping",
+    )
+    soc_spec = manifest["soc_2018_universe"]
+    validate_pinned_file(
+        Path(str(soc_spec["path"])),
+        soc_spec,
+        "SOC 2018 universe",
+    )
+    oews_specs = manifest["oews"]
+    year_key = str(oews_year)
+    if year_key not in oews_specs:
+        raise ValueError(
+            f"OEWS {oews_year} is not pinned in the source manifest; "
+            "add its path, size, and SHA-256 before building it."
+        )
+    oews_spec = oews_specs[year_key]
+    validate_pinned_file(Path(str(oews_spec["path"])), oews_spec, "OEWS input")
+
+    return {
+        "schema_version": 1,
+        "generator": "pipeline/build_openai_iwa_oews.py",
+        "active_openai_measure": "us_work_related_messages_iwa_share",
+        "openai_signals": openai_spec,
+        "onet_iwa_mapping": mapping_spec,
+        "soc_2018_universe": soc_spec,
+        "oews": {"year": oews_year, **oews_spec},
+    }
 
 
 def join_unique(values: pd.Series) -> str:
@@ -175,55 +271,7 @@ def load_soc_2018() -> pd.DataFrame:
 def build_oews_lookup(oews_year: int, soc_2018: pd.DataFrame) -> pd.DataFrame:
     """Build the OEWS SOC 2018 lookup using the repo's exact plus broad matching rule."""
     oews_path = DATA_DIR / "oews" / f"national_M{oews_year}_dl.csv"
-    if not oews_path.exists():
-        raise FileNotFoundError(f"Missing OEWS file: {oews_path}")
-
-    oews_raw = pd.read_csv(oews_path)
-    oews = oews_raw[oews_raw["o_group"] == "detailed"][
-        ["occ_code", "occ_title", "tot_emp", "a_mean", "a_median"]
-    ].copy()
-    oews = oews.rename(columns={"occ_code": "soc_2018"})
-    for column in ["tot_emp", "a_mean", "a_median"]:
-        oews[column] = pd.to_numeric(oews[column], errors="coerce")
-
-    universe_codes = set(soc_2018["soc_2018"])
-    oews_codes = set(oews["soc_2018"])
-
-    exact = oews[oews["soc_2018"].isin(universe_codes)].copy()
-    exact["broad_match"] = False
-    exact["soc_2018_broad"] = pd.NA
-    exact["tot_emp_adjusted"] = exact["tot_emp"]
-
-    unmatched_codes = universe_codes - oews_codes
-    unmatched_oews = oews[oews["soc_2018"].isin(oews_codes - universe_codes)]
-
-    broad_map = pd.DataFrame({"soc_2018": sorted(unmatched_codes)})
-    broad_map["soc_2018_broad"] = broad_map["soc_2018"].str[:6] + "0"
-    broad_matched = broad_map.merge(
-        unmatched_oews.rename(columns={"soc_2018": "soc_2018_broad"}),
-        on="soc_2018_broad",
-        how="left",
-    )
-    broad_matched = broad_matched[broad_matched["tot_emp"].notna()].copy()
-    n_per_broad = broad_matched.groupby("soc_2018_broad")["soc_2018"].transform(
-        "nunique"
-    )
-    broad_matched["broad_match"] = True
-    broad_matched["tot_emp_adjusted"] = broad_matched["tot_emp"] / n_per_broad
-
-    lookup_cols = [
-        "soc_2018",
-        "occ_title",
-        "tot_emp",
-        "a_mean",
-        "a_median",
-        "broad_match",
-        "soc_2018_broad",
-        "tot_emp_adjusted",
-    ]
-    lookup = pd.concat(
-        [exact[lookup_cols], broad_matched[lookup_cols]], ignore_index=True
-    )
+    lookup = build_soc_2018_oews_lookup(soc_2018, oews_path, logger=log)
     lookup = lookup.merge(
         soc_2018[["soc_2018", "title_2018", "group_id"]],
         on="soc_2018",
@@ -241,13 +289,7 @@ def build_oews_lookup(oews_year: int, soc_2018: pd.DataFrame) -> pd.DataFrame:
             "tot_emp_adjusted": "oews_tot_emp_adjusted",
         }
     )
-    log.info(
-        "OEWS %d lookup: %d exact + %d broad = %d SOC 2018 rows",
-        oews_year,
-        len(exact),
-        len(broad_matched),
-        len(lookup),
-    )
+    lookup["oews_year"] = oews_year
     return lookup
 
 
@@ -355,8 +397,13 @@ def add_employment_weights(
         "oews_broad_match",
         "oews_soc_2018_broad",
         "oews_tot_emp_adjusted",
+        "oews_year",
     ]
     linked = links.merge(oews_lookup[oews_cols], on="soc_2018", how="left")
+    oews_years = oews_lookup["oews_year"].dropna().unique()
+    if len(oews_years) != 1:
+        raise ValueError(f"Expected one OEWS year, found {oews_years.tolist()}")
+    linked["oews_year"] = int(oews_years[0])
     linked["oews_broad_match"] = linked["oews_broad_match"].fillna(False)
     linked["oews_emp_was_imputed"] = linked["oews_tot_emp_adjusted"].isna()
 
@@ -412,6 +459,7 @@ def build_soc_2018_employment_universe(
         "oews_broad_match",
         "oews_soc_2018_broad",
         "oews_tot_emp_adjusted",
+        "oews_year",
     ]
     universe = soc_2018[["soc_2018", "title_2018", "group_id"]].merge(
         oews_lookup[oews_cols],
@@ -419,6 +467,10 @@ def build_soc_2018_employment_universe(
         how="left",
         validate="1:1",
     )
+    oews_years = oews_lookup["oews_year"].dropna().unique()
+    if len(oews_years) != 1:
+        raise ValueError(f"Expected one OEWS year, found {oews_years.tolist()}")
+    universe["oews_year"] = int(oews_years[0])
     universe["oews_broad_match"] = universe["oews_broad_match"].fillna(False)
     universe["oews_emp_was_imputed"] = universe["oews_tot_emp_adjusted"].isna()
     universe["oews_tot_emp_imputed"] = universe["oews_tot_emp_adjusted"].fillna(
@@ -436,19 +488,102 @@ def build_soc_2018_employment_universe(
             "oews_broad_match",
             "oews_soc_2018_broad",
             "oews_emp_was_imputed",
+            "oews_year",
         ]
     ]
 
 
-def load_openai_iwa_files() -> pd.DataFrame:
-    """Load and stack the OpenAI Signals IWA month files."""
+def load_openai_iwa_files(
+    input_dir: Path,
+    manifest: dict[str, object],
+) -> pd.DataFrame:
+    """Load, validate, and stack the pinned OpenAI Signals IWA files."""
+    openai_spec = manifest["openai_signals"]
+    coverage_start = str(openai_spec["coverage_start"])
+    coverage_end = str(openai_spec["coverage_end"])
+    expected_months = pd.date_range(coverage_start, coverage_end, freq="MS").strftime(
+        "%Y-%m-%d"
+    )
+    expected_month_set = set(expected_months)
+    if len(expected_months) != int(openai_spec["expected_months"]):
+        raise ValueError("OpenAI manifest month count disagrees with its date window")
+
     rows = []
     for spec in OPENAI_IWA_FILES:
-        path = OPENAI_INPUT_DIR / spec["file_name"]
-        if not path.exists():
-            raise FileNotFoundError(f"Missing OpenAI Signals file: {path}")
-        df = pd.read_csv(path)
-        df["month"] = pd.to_datetime(df["month"]).dt.strftime("%Y-%m-%d")
+        path = input_dir / spec["file_name"]
+        df = pd.read_csv(path, dtype=str, keep_default_na=False)
+        expected_columns = ["month", "iwa_cleaned", "share_of_messages"]
+        if list(df.columns) != expected_columns:
+            raise ValueError(
+                f"{path} columns must be exactly {expected_columns}; "
+                f"found {list(df.columns)}"
+            )
+        if (df == "").any().any():
+            raise ValueError(f"{path} contains blank values")
+        if df.duplicated(["month", "iwa_cleaned"]).any():
+            duplicates = df.loc[
+                df.duplicated(["month", "iwa_cleaned"], keep=False),
+                ["month", "iwa_cleaned"],
+            ]
+            raise ValueError(
+                f"{path} contains duplicate month/IWA keys:\n"
+                f"{duplicates.head(10).to_string(index=False)}"
+            )
+        if not df["share_of_messages"].str.fullmatch(r"\d+\.\d{5}").all():
+            raise ValueError(
+                f"{path} shares must use the release's five-decimal IWA precision"
+            )
+
+        parsed_month = pd.to_datetime(
+            df["month"],
+            format="%Y-%m-%d",
+            errors="coerce",
+        )
+        invalid_month = parsed_month.isna() | parsed_month.dt.day.ne(1)
+        if invalid_month.any():
+            raise ValueError(
+                f"{path} contains invalid non-month-start dates: "
+                f"{df.loc[invalid_month, 'month'].head(10).tolist()}"
+            )
+        actual_month_set = set(df["month"])
+        if actual_month_set != expected_month_set:
+            raise ValueError(
+                f"{path} month window differs from the pinned release; "
+                f"missing={sorted(expected_month_set - actual_month_set)}, "
+                f"extra={sorted(actual_month_set - expected_month_set)}"
+            )
+
+        shares = pd.to_numeric(df["share_of_messages"], errors="coerce")
+        invalid_share = shares.isna() | ~np.isfinite(shares) | ~shares.between(0, 1)
+        if invalid_share.any():
+            invalid = df.loc[
+                invalid_share, ["month", "iwa_cleaned", "share_of_messages"]
+            ]
+            raise ValueError(
+                f"{path} shares must be finite proportions in [0, 1]:\n"
+                f"{invalid.head(10).to_string(index=False)}"
+            )
+        df["share_of_messages"] = shares
+
+        label_sets = df.groupby("month")["iwa_cleaned"].agg(lambda x: frozenset(x))
+        if label_sets.nunique() != 1:
+            raise ValueError(f"{path} does not contain the same IWA labels every month")
+        label_count = len(label_sets.iloc[0])
+        if label_count != int(openai_spec["expected_iwa_labels"]):
+            raise ValueError(
+                f"{path} expected {openai_spec['expected_iwa_labels']} IWA labels, "
+                f"found {label_count}"
+            )
+        monthly_sums = df.groupby("month")["share_of_messages"].sum()
+        bad_totals = monthly_sums[
+            ~np.isclose(monthly_sums, 1.0, atol=SOURCE_TOTAL_TOLERANCE)
+        ]
+        if not bad_totals.empty:
+            raise ValueError(
+                f"{path} monthly totals exceed the DP-rounding tolerance "
+                f"{SOURCE_TOTAL_TOLERANCE}: {bad_totals.to_dict()}"
+            )
+
         df = df.rename(
             columns={
                 "iwa_cleaned": "iwa_id",
@@ -459,6 +594,7 @@ def load_openai_iwa_files() -> pd.DataFrame:
         df["openai_source_file"] = spec["file_name"]
         df["formal_definition"] = spec["formal_definition"]
         df["denominator"] = spec["denominator"]
+        df["openai_signals_version"] = openai_spec["release_version"]
         rows.append(df)
     openai = pd.concat(rows, ignore_index=True)
     openai = openai[
@@ -470,6 +606,7 @@ def load_openai_iwa_files() -> pd.DataFrame:
             "formal_definition",
             "denominator",
             "openai_source_file",
+            "openai_signals_version",
         ]
     ]
     log.info(
@@ -509,6 +646,43 @@ def build_iwa_month(
             f"{sorted(non_other_unmatched['iwa_id'].unique())[:20]}"
         )
     return iwa_month, unmatched
+
+
+def add_iwa_coverage_fields(
+    soc_2018_employment: pd.DataFrame,
+    linked: pd.DataFrame,
+    openai: pd.DataFrame,
+) -> pd.DataFrame:
+    """Distinguish occupation mapping coverage from the zero-fill convention."""
+    all_counts = linked.groupby("soc_2018")["iwa_id"].nunique()
+    released_iwas = set(openai["iwa_id"]) & set(linked["iwa_id"])
+    released_counts = (
+        linked[linked["iwa_id"].isin(released_iwas)]
+        .groupby("soc_2018")["iwa_id"]
+        .nunique()
+    )
+
+    universe = soc_2018_employment.copy()
+    universe["onet_iwa_count"] = (
+        universe["soc_2018"].map(all_counts).fillna(0).astype(int)
+    )
+    universe["released_iwa_count"] = (
+        universe["soc_2018"].map(released_counts).fillna(0).astype(int)
+    )
+    universe["has_onet_iwa_mapping"] = universe["onet_iwa_count"] > 0
+    universe["has_released_iwa_coverage"] = universe["released_iwa_count"] > 0
+    universe["zero_fill_reason"] = np.select(
+        [
+            ~universe["has_onet_iwa_mapping"],
+            ~universe["has_released_iwa_coverage"],
+        ],
+        [
+            "no_onet_iwa_links",
+            "no_released_iwa_links",
+        ],
+        default="",
+    )
+    return universe
 
 
 def build_apportioned_panel(
@@ -591,6 +765,12 @@ def build_apportioned_panel(
             "oews_a_median",
             "oews_broad_match",
             "oews_soc_2018_broad",
+            "oews_year",
+            "onet_iwa_count",
+            "released_iwa_count",
+            "has_onet_iwa_mapping",
+            "has_released_iwa_coverage",
+            "zero_fill_reason",
         ]
     ]
 
@@ -699,6 +879,12 @@ def build_mean_summary(summary: pd.DataFrame) -> pd.DataFrame:
             oews_a_median=("oews_a_median", "first"),
             oews_broad_match=("oews_broad_match", "first"),
             oews_soc_2018_broad=("oews_soc_2018_broad", "first"),
+            oews_year=("oews_year", "first"),
+            onet_iwa_count=("onet_iwa_count", "first"),
+            released_iwa_count=("released_iwa_count", "first"),
+            has_onet_iwa_mapping=("has_onet_iwa_mapping", "first"),
+            has_released_iwa_coverage=("has_released_iwa_coverage", "first"),
+            zero_fill_reason=("zero_fill_reason", "first"),
         )
         .reset_index(drop=True)
     )
@@ -716,6 +902,12 @@ def build_mean_summary(summary: pd.DataFrame) -> pd.DataFrame:
             "oews_a_median",
             "oews_broad_match",
             "oews_soc_2018_broad",
+            "oews_year",
+            "onet_iwa_count",
+            "released_iwa_count",
+            "has_onet_iwa_mapping",
+            "has_released_iwa_coverage",
+            "zero_fill_reason",
         ]
     ].sort_values("soc_2018")
 
@@ -731,6 +923,7 @@ def build_apportionment_sensitivity(
             "month",
             "soc_2018",
             "soc_2018_apportioned_share_of_messages",
+            "has_released_iwa_coverage",
         ]
     ].copy()
     full_grid = baseline[["openai_measure", "month", "soc_2018"]].drop_duplicates()
@@ -740,7 +933,8 @@ def build_apportionment_sensitivity(
         employment_mean_share=(
             "soc_2018_apportioned_share_of_messages",
             "mean",
-        )
+        ),
+        has_released_iwa_coverage=("has_released_iwa_coverage", "first"),
     )
 
     diagnostics = [
@@ -817,34 +1011,55 @@ def build_apportionment_sensitivity(
         comparison["abs_difference"] = (
             comparison["employment_mean_share"] - comparison["diagnostic_mean_share"]
         ).abs()
-        for measure, sub in comparison.groupby("openai_measure"):
-            rows.append(
-                {
-                    "openai_measure": measure,
-                    "diagnostic_apportionment": diagnostic["diagnostic_apportionment"],
-                    "weight_basis": diagnostic["weight_basis"],
-                    "n_occupations": len(sub),
-                    "pearson_vs_employment": sub["employment_mean_share"].corr(
-                        sub["diagnostic_mean_share"],
-                        method="pearson",
-                    ),
-                    "spearman_vs_employment": sub["employment_mean_share"].corr(
-                        sub["diagnostic_mean_share"],
-                        method="spearman",
-                    ),
-                    "mean_abs_difference": sub["abs_difference"].mean(),
-                    "max_abs_difference": sub["abs_difference"].max(),
-                }
-            )
+        for measure, measure_sub in comparison.groupby("openai_measure"):
+            samples = {
+                "full_soc_2018_universe": measure_sub,
+                "released_iwa_coverage_only": measure_sub[
+                    measure_sub["has_released_iwa_coverage"]
+                ],
+            }
+            for coverage_sample, sub in samples.items():
+                rows.append(
+                    {
+                        "openai_measure": measure,
+                        "coverage_sample": coverage_sample,
+                        "diagnostic_apportionment": diagnostic[
+                            "diagnostic_apportionment"
+                        ],
+                        "weight_basis": diagnostic["weight_basis"],
+                        "n_occupations": len(sub),
+                        "pearson_vs_employment": sub["employment_mean_share"].corr(
+                            sub["diagnostic_mean_share"],
+                            method="pearson",
+                        ),
+                        "spearman_vs_employment": sub["employment_mean_share"].corr(
+                            sub["diagnostic_mean_share"],
+                            method="spearman",
+                        ),
+                        "mean_abs_difference": sub["abs_difference"].mean(),
+                        "max_abs_difference": sub["abs_difference"].max(),
+                    }
+                )
 
     return pd.DataFrame(rows).sort_values(
-        ["openai_measure", "diagnostic_apportionment"]
+        ["openai_measure", "coverage_sample", "diagnostic_apportionment"]
     )
+
+
+def write_provenance(output_dir: Path, provenance: dict[str, object]) -> Path:
+    """Write deterministic, machine-readable input provenance."""
+    path = output_dir / "provenance.json"
+    path.write_text(
+        json.dumps(provenance, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    return path
 
 
 def write_report(
     output_dir: Path,
     paths: dict[str, Path],
+    provenance: dict[str, object],
     oews_year: int,
     median_emp: float,
     openai: pd.DataFrame,
@@ -952,6 +1167,19 @@ def write_report(
             for column in MEAN_SUMMARY_MEASURE_COLUMNS.values()
         ]
     )
+    coverage_convention_summary = (
+        mean_summary.assign(
+            coverage_category=lambda df: df["zero_fill_reason"].replace(
+                "", "released_iwa_coverage"
+            )
+        )
+        .groupby("coverage_category", as_index=False)
+        .agg(
+            occupations=("soc_2018", "nunique"),
+            occupations_with_wage=("oews_a_mean", "count"),
+        )
+        .sort_values("coverage_category")
+    )
     mean_summary_window = pd.DataFrame(
         [
             {
@@ -962,15 +1190,15 @@ def write_report(
         ]
     )
 
+    openai_provenance = provenance["openai_signals"]
     report = f"""# OpenAI IWA to OEWS Employment Apportionment
-
-Generated {date.today().isoformat()}.
 
 ## Sources
 
-- OpenAI Signals CSVs in `{
-        OPENAI_INPUT_DIR
-    }`. The bundled README defines `share_of_messages` as a differentially private weighted share in `[0, 1]`; the two O*NET IWA files are monthly U.S. IWA shares, one among all U.S. messages and one among work-related U.S. messages.
+- OpenAI Signals v{openai_provenance["release_version"]}, downloaded from {
+        openai_provenance["source_url"]
+    }. The build processes only `usa_share_of_work_related_messages_by_onet_iwa_month.csv`; the all-message series is intentionally excluded. `provenance.json` records the pinned source and dependency hashes.
+- The release is a privacy-protected, day-weighted sample of 300,000 monthly messages from consumer accounts with declared age at least 18. It excludes enterprise messages, deleted-account and opt-out users, and Codex. Work-relatedness and IWA are automated classifier labels, not observed occupations or self-reported behavior.
 - O*NET 30.2 files in `input/db_30_2_excel`. The O*NET 30.2 dictionary documents `IWA Reference`, `DWA Reference`, and `Tasks to DWAs`; it also states that the current O*NET-SOC 2019 taxonomy is based on the transition to the 2018 SOC.
 - OEWS May {oews_year} national data in `output/oews/national_M{oews_year}_dl.csv`.
 
@@ -983,7 +1211,7 @@ Generated {date.today().isoformat()}.
 5. For each OpenAI measure/month/IWA, allocate only by employment: `soc_2018_apportioned_share_of_messages = openai_iwa_share_of_messages * employment_weight_within_iwa`.
 6. Average the monthly SOC 2018 apportioned shares across all available months to produce the mean summary.
 
-No alternate exposure outputs are implemented. The link count columns remain in the static link and panel outputs as diagnostics for later methodological changes.
+No alternate exposure outputs are implemented. The link count columns remain in the static link and panel outputs as diagnostics for later methodological changes. The full SOC universe remains zero-filled for continuity with the existing output convention, but the coverage fields distinguish those conventional zeroes from occupations connected to released IWA labels.
 
 ## Outputs
 
@@ -1014,7 +1242,7 @@ No alternate exposure outputs are implemented. The link count columns remain in 
                     {
                         "artifact": paths["mean_summary"].name,
                         "rows": len(mean_summary),
-                        "description": "SOC 2018 summary with separate mean usage columns for each OpenAI IWA measure.",
+                        "description": "SOC 2018 summary with the mean work-related usage column averaged across months.",
                     },
                     {
                         "artifact": paths["unmatched"].name,
@@ -1032,6 +1260,11 @@ No alternate exposure outputs are implemented. The link count columns remain in 
                         .drop_duplicates()
                         .shape[0],
                         "description": "IWA-level checks that employment weights sum to one and allocated shares recover source IWA shares.",
+                    },
+                    {
+                        "artifact": paths["provenance"].name,
+                        "rows": 1,
+                        "description": "Pinned OpenAI, O*NET mapping, SOC-universe, and OEWS input provenance.",
                     },
                 ]
             ),
@@ -1080,17 +1313,20 @@ No alternate exposure outputs are implemented. The link count columns remain in 
 The exposure outputs use employment apportionment only. As a diagnostic, the table
 below compares the resulting occupation-level mean shares with equal allocation
 and three link-count-based ways of distributing IWA shares across linked
-occupations. These diagnostic allocations are not saved as exposure outputs. The
-Spearman correlations suggest that rank order is fairly stable, while the lower
-Pearson correlations and maximum absolute differences show that the level of the
-occupation exposure measure is meaningfully sensitive to the apportionment
-assumption.
+occupations. These diagnostic allocations are not saved as exposure outputs.
+Results are shown both for the full 867-occupation universe and for the 796
+occupations linked to an IWA label released by OpenAI. The full-universe results
+include 71 common conventional zeroes, which can mechanically increase rank
+agreement. Pearson correlations and maximum absolute differences show that the
+level of the occupation exposure measure remains meaningfully sensitive to the
+apportionment assumption.
 
 {
         markdown_table(
             apportionment_sensitivity,
             [
                 "openai_measure",
+                "coverage_sample",
                 "diagnostic_apportionment",
                 "n_occupations",
                 "pearson_vs_employment",
@@ -1100,6 +1336,23 @@ assumption.
             ],
         )
     }
+
+### Coverage And Zero-Fill Convention
+
+{
+        markdown_table(
+            coverage_convention_summary,
+            ["coverage_category", "occupations", "occupations_with_wage"],
+        )
+    }
+
+`no_onet_iwa_links` means the SOC occupation has no link to any IWA in the
+O*NET 30.2 task-DWA-IWA mapping. `no_released_iwa_links` means it has O*NET IWA
+links, but none of those labels appears separately in the OpenAI release (rare
+labels are grouped into `Other IWA`). The resulting zero is a full-universe
+fill convention, not evidence that ChatGPT usage for the occupation was
+observed to be zero. `released_iwa_coverage` identifies occupations for which
+at least one separately released IWA can contribute.
 
 ### Zero Usage In Mean Summary
 
@@ -1130,7 +1383,7 @@ assumption.
 
 ## Outstanding Questions
 
-- The OpenAI release groups rare IWA labels under `Other IWA`; this bucket is intentionally left unallocated because it does not correspond to a specific O*NET IWA.
+- The OpenAI release uses `Other IWA` for privacy and robustness. Its exact mix of rare and unclear classifier results is not published, so it is intentionally left unallocated.
 - OEWS is SOC 2018 while O*NET 30.2 is O*NET-SOC 2019. This script allocates at six-digit SOC 2018 and keeps the contributing O*NET-SOC suboccupation codes as diagnostics.
 - The occupation-level exposure measure is sensitive to how IWA-level OpenAI shares are apportioned across occupations linked to the same IWA. Employment apportionment is the active choice here, but sensitivity to this choice should be kept in mind when interpreting levels or wage correlations.
 - Median employment imputation now uses unique linked SOC 2018 occupations rather than link-expanded IWA-SOC rows. The imputed SOCs should still be reviewed if these outputs become inputs to a production apportionment.
@@ -1192,6 +1445,10 @@ OEWS_SOC_2018_COLS = [
         "across unique linked SOC 2018 occupations. Used for the employment "
         "weights.",
     ),
+    (
+        "oews_year",
+        "OEWS reference year for the national employment and wage estimates.",
+    ),
 ]
 IWA_LINK_COLS = [
     (
@@ -1248,9 +1505,8 @@ IWA_LINK_COLS = [
 OPENAI_MEASURE_COLS = [
     (
         "openai_measure",
-        "Which OpenAI Signals series the row comes from: "
-        "us_all_messages_iwa_share (all U.S. consumer ChatGPT messages) or "
-        "us_work_related_messages_iwa_share (work-related U.S. messages).",
+        "OpenAI Signals series identifier. This work-only build contains "
+        "us_work_related_messages_iwa_share.",
     ),
     ("month", "Calendar month of the OpenAI observation (YYYY-MM-DD)."),
     (
@@ -1266,6 +1522,36 @@ OPENAI_MEASURE_COLS = [
     ),
     ("denominator", "Message population the share is taken over."),
     ("openai_source_file", "OpenAI Signals source CSV file name."),
+    ("openai_signals_version", "OpenAI Signals release version (currently 1.1)."),
+]
+
+IWA_COVERAGE_COLS = [
+    (
+        "onet_iwa_count",
+        "Number of O*NET 30.2 IWAs linked to the SOC 2018 occupation, including "
+        "labels that are not separately released by OpenAI.",
+    ),
+    (
+        "released_iwa_count",
+        "Number of linked IWA labels that appear separately in the pinned "
+        "OpenAI Signals release.",
+    ),
+    (
+        "has_onet_iwa_mapping",
+        "True when the occupation has at least one O*NET task-DWA-IWA link.",
+    ),
+    (
+        "has_released_iwa_coverage",
+        "True when at least one linked IWA appears separately in the OpenAI "
+        "release and can contribute measured usage.",
+    ),
+    (
+        "zero_fill_reason",
+        "Why the full-universe exposure is conventionally filled with zero: "
+        "no_onet_iwa_links, no_released_iwa_links, or blank when a released "
+        "IWA can contribute. These flags describe estimability, not observed "
+        "zero message use.",
+    ),
 ]
 
 
@@ -1283,6 +1569,7 @@ PANEL_OEWS_COLS = _oews_cols(
     "oews_a_median",
     "oews_broad_match",
     "oews_soc_2018_broad",
+    "oews_year",
 )
 
 # The month panel carries the link counts but not the mapping-vintage fields.
@@ -1333,7 +1620,7 @@ IWA_MONTH_COLS = (
 )
 
 
-def write_output_codebook(output_dir: Path) -> None:
+def write_output_codebook(output_dir: Path, oews_year: int) -> None:
     """Write the codebook for all outputs in this directory."""
     update_codebook(
         output_dir / "codebook.md",
@@ -1341,9 +1628,11 @@ def write_output_codebook(output_dir: Path) -> None:
         title="OpenAI IWA/OEWS occupation measures",
         source="pipeline/build_openai_iwa_oews.py",
         intro=(
-            "OpenAI Signals IWA-level message shares allocated to SOC 2018 "
-            "occupations by employment within each IWA. All shares are "
-            "proportions in [0, 1]."
+            "OpenAI Signals work-related U.S. consumer-message IWA shares "
+            "allocated to SOC 2018 occupations by employment within each IWA. "
+            "The release is a privacy-protected sample, and both work-relatedness "
+            "and IWA are automated classifier labels. All shares are proportions "
+            "in [0, 1]."
         ),
         files=[
             {
@@ -1422,7 +1711,8 @@ def write_output_codebook(output_dir: Path) -> None:
                 "description": (
                     "SOC 2018 by month panel: apportioned OpenAI shares "
                     "summed across IWAs, on the full SOC 2018 universe "
-                    "(zero-filled when no IWA contributes)."
+                    "(zero-filled when no released IWA contributes, with "
+                    "coverage fields identifying why)."
                 ),
                 "columns": OPENAI_MEASURE_COLS[:2]
                 + SOC_2018_ID_COLS
@@ -1430,7 +1720,10 @@ def write_output_codebook(output_dir: Path) -> None:
                     (
                         "soc_2018_apportioned_share_of_messages",
                         "Sum of the occupation's apportioned IWA shares for "
-                        "the measure-month; 0 when no linked IWA has usage.",
+                        "the measure-month. Zero can be measured from released "
+                        "IWAs or inserted by the full-universe convention; use "
+                        "has_released_iwa_coverage and zero_fill_reason to "
+                        "distinguish the cases.",
                     ),
                     (
                         "iwa_count_contributing",
@@ -1438,21 +1731,17 @@ def write_output_codebook(output_dir: Path) -> None:
                         "occupation-month cell.",
                     ),
                 ]
-                + PANEL_OEWS_COLS,
+                + PANEL_OEWS_COLS
+                + IWA_COVERAGE_COLS,
             },
             {
                 "name": "openai_soc2018_mean_summary.csv",
                 "description": (
                     "One row per SOC 2018 occupation with mean apportioned "
-                    "OpenAI shares across all available months."
+                    "work-related OpenAI share across all available months."
                 ),
                 "columns": SOC_2018_ID_COLS
                 + [
-                    (
-                        "mean_us_all_messages_iwa_share",
-                        "Mean of soc_2018_apportioned_share_of_messages "
-                        "across months for the all-U.S.-messages measure.",
-                    ),
                     (
                         "mean_us_work_related_messages_iwa_share",
                         "Mean of soc_2018_apportioned_share_of_messages "
@@ -1460,7 +1749,8 @@ def write_output_codebook(output_dir: Path) -> None:
                         "measure.",
                     ),
                 ]
-                + PANEL_OEWS_COLS,
+                + PANEL_OEWS_COLS
+                + IWA_COVERAGE_COLS,
             },
             {
                 "name": "openai_iwa_oews_month_checks.csv",
@@ -1527,6 +1817,12 @@ def write_output_codebook(output_dir: Path) -> None:
 def main() -> None:
     """Build all outputs."""
     args = parse_args()
+    manifest = load_source_manifest(args.source_manifest)
+    provenance = validate_build_inputs(
+        manifest,
+        args.openai_input_dir,
+        args.oews_year,
+    )
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
     soc_2018 = load_soc_2018()
@@ -1538,7 +1834,12 @@ def main() -> None:
         oews_lookup,
         median_emp,
     )
-    openai = load_openai_iwa_files()
+    openai = load_openai_iwa_files(args.openai_input_dir, manifest)
+    soc_2018_employment = add_iwa_coverage_fields(
+        soc_2018_employment,
+        linked,
+        openai,
+    )
     iwa_month, unmatched = build_iwa_month(openai, linked)
     panel, summary, weight_check = build_apportioned_panel(
         openai,
@@ -1558,6 +1859,7 @@ def main() -> None:
         "mean_summary": args.output_dir / "openai_soc2018_mean_summary.csv",
         "checks": args.output_dir / "openai_iwa_oews_month_checks.csv",
         "weight_check": args.output_dir / "openai_iwa_oews_weight_checks.csv",
+        "provenance": args.output_dir / "provenance.json",
     }
     linked.to_csv(paths["linked"], index=False)
     iwa_month.to_csv(paths["iwa_month"], index=False)
@@ -1567,10 +1869,12 @@ def main() -> None:
     mean_summary.to_csv(paths["mean_summary"], index=False)
     month_checks.to_csv(paths["checks"], index=False)
     weight_check.to_csv(paths["weight_check"], index=False)
-    write_output_codebook(args.output_dir)
+    write_provenance(args.output_dir, provenance)
+    write_output_codebook(args.output_dir, args.oews_year)
     report_path = write_report(
         args.output_dir,
         paths,
+        provenance,
         args.oews_year,
         median_emp,
         openai,
