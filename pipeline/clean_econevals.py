@@ -136,6 +136,11 @@ def load_onet_occupation_tasks() -> pd.DataFrame:
             raise ValueError(
                 f"O*NET 30.2 task statements contain blank {column} values"
             )
+    boolean_task_ids = tasks["Task ID"].map(
+        lambda value: isinstance(value, (bool, np.bool_))
+    )
+    if boolean_task_ids.any():
+        raise ValueError("O*NET 30.2 Task IDs must not be boolean values")
     task_ids = pd.to_numeric(tasks["Task ID"], errors="coerce")
     valid_task_ids = (
         task_ids.notna()
