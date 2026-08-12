@@ -40,20 +40,35 @@ def parse_args() -> argparse.Namespace:
         action="append",
         choices=[destination for _, destination in DISTRIBUTION_MAPPINGS],
         help=(
-            "Limit syncing or checking to one destination filename; repeat for "
-            "multiple files. By default all mappings are processed."
+            "Limit syncing or checking to one relative destination path; repeat "
+            "for multiple paths. By default all mappings are processed."
         ),
     )
     return parser.parse_args()
 
 
+def path_within_root(root: Path, relative_path: str, label: str) -> Path:
+    """Return a configured path after enforcing containment within its root."""
+    relative = Path(relative_path)
+    candidate = root / relative
+    if relative.is_absolute() or not candidate.resolve().is_relative_to(root.resolve()):
+        raise ValueError(
+            f"{label} mapping must be a relative path within {root}: {relative_path}"
+        )
+    return candidate
+
+
 def distribution_pairs(only: list[str] | None = None) -> list[tuple[Path, Path]]:
     selected = set(only) if only is not None else None
-    return [
-        (OUTPUT_DIR / source, DISTRIBUTION_DIR / destination)
-        for source, destination in DISTRIBUTION_MAPPINGS
-        if selected is None or destination in selected
-    ]
+    pairs: list[tuple[Path, Path]] = []
+    for source, destination in DISTRIBUTION_MAPPINGS:
+        source_path = path_within_root(OUTPUT_DIR, source, "source")
+        destination_path = path_within_root(
+            DISTRIBUTION_DIR, destination, "destination"
+        )
+        if selected is None or destination in selected:
+            pairs.append((source_path, destination_path))
+    return pairs
 
 
 def check_distribution(only: list[str] | None = None) -> int:

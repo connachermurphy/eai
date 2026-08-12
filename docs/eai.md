@@ -556,10 +556,13 @@ from a clean checkout without running Python. User-facing occupation CSVs are
 committed under `distribution/` and
 synced from the generated `output/` files with
 `uv run python pipeline/sync_distribution.py`. Run
-`uv run python pipeline/sync_distribution.py --check` to verify the distribution
-copies are current. Large regenerable tables (the multi-megabyte IWA
-mapping link/audit CSVs) are not committed; rebuild them with the commands
-above.
+`uv run python pipeline/sync_distribution.py --check` after regenerating all
+source outputs to verify the full distribution set. Some older generated
+sources are absent from a clean checkout; there, verify the committed OpenAI
+source/copy pair with
+`uv run python pipeline/sync_distribution.py --check --only occupations_openai.csv`.
+Large regenerable tables (the multi-megabyte IWA mapping link/audit CSVs) are
+not committed; rebuild them with the commands above.
 
 The downloaded `input/econevals_occ_scores.xlsx` workbook is ignored and can be
 recreated with `pipeline/download_econevals.py`. The user-facing
