@@ -99,7 +99,8 @@ Source: the final merged `occ_scores.xlsx` workbook in the
 `EconEvals/EconEvalsIntermediate` Hugging Face dataset.
 
 `pipeline/download_econevals.py` downloads the workbook to
-`input/econevals_occ_scores.xlsx`. `pipeline/clean_econevals.py` joins its 923
+`input/econevals_occ_scores.xlsx` from a pinned dataset revision and verifies
+the file's SHA-256 checksum. `pipeline/clean_econevals.py` joins its 923
 occupation titles one-to-one to O*NET 30.2 occupation codes, recovers the task
 denominators underlying source coverage, and writes native O*NET-SOC 2019 and
 six-digit SOC 2018 panels.

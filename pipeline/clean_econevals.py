@@ -121,6 +121,19 @@ def load_onet_occupation_tasks() -> pd.DataFrame:
     )
     if tasks[["O*NET-SOC Code", "Title", "Task ID", "Task"]].isna().any().any():
         raise ValueError("O*NET 30.2 task statements contain missing identifiers")
+    duplicate_task_ids = tasks.duplicated(
+        subset=["O*NET-SOC Code", "Task ID"],
+        keep=False,
+    )
+    if duplicate_task_ids.any():
+        duplicates = tasks.loc[
+            duplicate_task_ids,
+            ["O*NET-SOC Code", "Task ID", "Title", "Task"],
+        ]
+        raise ValueError(
+            "O*NET 30.2 contains duplicate occupation/task identifiers:\n"
+            f"{duplicates.head(10).to_string(index=False)}"
+        )
 
     title_counts = tasks.groupby("Title")["O*NET-SOC Code"].nunique()
     ambiguous_titles = title_counts[title_counts != 1]
@@ -129,8 +142,15 @@ def load_onet_occupation_tasks() -> pd.DataFrame:
             "O*NET 30.2 titles do not map one-to-one to occupation codes: "
             f"{ambiguous_titles.head(10).to_dict()}"
         )
+    code_counts = tasks.groupby("O*NET-SOC Code")["Title"].nunique()
+    ambiguous_codes = code_counts[code_counts != 1]
+    if not ambiguous_codes.empty:
+        raise ValueError(
+            "O*NET 30.2 occupation codes do not map one-to-one to titles: "
+            f"{ambiguous_codes.head(10).to_dict()}"
+        )
 
-    return (
+    occupations = (
         tasks.groupby(["O*NET-SOC Code", "Title"], as_index=False)
         .agg(econevals_total_task_count=("Task ID", "size"))
         .rename(
@@ -140,6 +160,9 @@ def load_onet_occupation_tasks() -> pd.DataFrame:
             }
         )
     )
+    if occupations["onet_soc_code"].duplicated().any():
+        raise ValueError("O*NET 30.2 aggregation produced duplicate occupation codes")
+    return occupations
 
 
 def attach_onet_codes(
@@ -308,7 +331,7 @@ def attach_soc_universe(
     return native_with_groups, panel
 
 
-def write_codebook(soc_output: Path, oews_year: int) -> None:
+def write_codebook() -> None:
     """Document the generated EconEvals panels."""
     source_method = (
         "EconEvals simulation-based estimate of the fraction of task time a "
@@ -353,10 +376,13 @@ def write_codebook(soc_output: Path, oews_year: int) -> None:
             "Source data are joined to O*NET by exact occupation title, then "
             "collapsed to six-digit SOC 2018 with task-count weights. "
             "Crosswalk group IDs are attached from the SOC 2018 universe; they "
-            "are not used as source-data merge keys. The SOC panel attaches May "
-            f"{oews_year} OEWS employment and wage data using the same exact-code, "
+            "are not used as source-data merge keys. The canonical SOC panel "
+            f"attaches May {DEFAULT_OEWS_YEAR} OEWS employment and wage data using "
+            "the same exact-code, "
             "broad-code fallback, and exposure-conditional employment-imputation "
-            "rules as the Eloundou et al. panel."
+            "rules as the Eloundou et al. panel. Non-default OEWS runs use the "
+            "same schema and write to year-tagged files without replacing the "
+            "canonical output."
         ),
         files=[
             {
@@ -384,13 +410,13 @@ def write_codebook(soc_output: Path, oews_year: int) -> None:
                 + shared_score_columns,
             },
             {
-                "name": soc_output.name,
+                "name": SOC_2018_OUTPUT.name,
                 "description": (
                     "867-row SOC 2018 universe with EconEvals scores for 798 "
                     "codes. Native O*NET sub-occupations are pooled using task "
                     "denominators; exposure fields remain NA for the 69 SOC "
                     "occupations without an O*NET 30.2 data-level occupation. "
-                    f"Includes May {oews_year} OEWS fields."
+                    f"Includes May {DEFAULT_OEWS_YEAR} OEWS fields."
                 ),
                 "columns": [
                     ("soc_2018", "Six-digit SOC 2018 occupation code."),
@@ -435,7 +461,7 @@ def main() -> None:
     NATIVE_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     native.to_csv(NATIVE_OUTPUT, index=False)
     panel.to_csv(soc_output, index=False)
-    write_codebook(soc_output, args.oews_year)
+    write_codebook()
 
     log.info(
         "Wrote %s: %d O*NET occupations, %d six-digit SOC codes",

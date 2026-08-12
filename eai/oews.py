@@ -1,6 +1,7 @@
 """Shared helpers for attaching OEWS data to SOC 2018 occupation panels."""
 
 import logging
+import math
 from pathlib import Path
 
 import pandas as pd
@@ -150,6 +151,11 @@ def add_oews_to_soc_2018_panel(
         has_exposure & output["oews_tot_emp_adjusted"].isna()
     )
     median_employment = output["oews_tot_emp_adjusted"].median()
+    if missing_employment_with_exposure.any() and not math.isfinite(median_employment):
+        raise ValueError(
+            "Cannot impute OEWS employment because the lookup contains no "
+            "finite adjusted employment values"
+        )
     output.loc[
         missing_employment_with_exposure,
         "oews_tot_emp_imputed",
