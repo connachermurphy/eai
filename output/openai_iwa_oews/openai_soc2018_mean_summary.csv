@@ -1,4 +1,4 @@
-soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_emp_imputed,oews_tot_emp_adjusted,oews_emp_was_imputed,oews_a_mean,oews_a_median,oews_broad_match,oews_soc_2018_broad,oews_year,onet_iwa_count,released_iwa_count,has_onet_iwa_mapping,has_released_iwa_coverage,zero_fill_reason
+soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_emp_imputed,oews_tot_emp_adjusted,oews_emp_was_imputed,oews_a_mean,oews_a_median,oews_broad_match,oews_soc_2018_broad,oews_year,onet_iwa_count,released_iwa_count,has_onet_iwa_mapping,has_released_iwa_coverage,missing_exposure_reason
 11-1011,Chief Executives,0,0.003538401559177293,211850.0,211850.0,False,262930.0,206420.0,False,,2024,45,30,True,True,
 11-1021,General and Operations Managers,1,0.007695648850826749,3584420.0,3584420.0,False,133120.0,102950.0,False,,2024,17,11,True,True,
 11-1031,Legislators,2,0.00012071919760283497,26510.0,26510.0,False,67390.0,44810.0,False,,2024,24,18,True,True,
@@ -22,7 +22,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 11-9031,"Education and Childcare Administrators, Preschool and Daycare",18,0.0010551088000553734,71620.0,71620.0,False,62640.0,56270.0,False,,2024,25,18,True,True,
 11-9032,"Education Administrators, Kindergarten through Secondary",19,0.005003220888435397,319630.0,319630.0,False,113360.0,104070.0,False,,2024,33,23,True,True,
 11-9033,"Education Administrators, Postsecondary",20,0.001095297500088049,176420.0,176420.0,False,124450.0,103960.0,False,,2024,25,17,True,True,
-11-9039,"Education Administrators, All Other",21,0.0,53330.0,53330.0,False,99460.0,89040.0,False,,2024,0,0,False,False,no_onet_iwa_links
+11-9039,"Education Administrators, All Other",21,,53330.0,53330.0,False,99460.0,89040.0,False,,2024,0,0,False,False,no_onet_iwa_links
 11-9041,Architectural and Engineering Managers,22,0.0012206937248375124,210340.0,210340.0,False,175710.0,167740.0,False,,2024,27,17,True,True,
 11-9051,Food Service Managers,23,0.0007030928353562335,244230.0,244230.0,False,72370.0,65310.0,False,,2024,28,17,True,True,
 11-9071,Gambling Managers,24,1.13698414230906e-05,4620.0,4620.0,False,102480.0,85580.0,False,,2024,21,11,True,True,
@@ -118,7 +118,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 17-3011,Architectural and Civil Drafters,99,0.0008220245894963861,109550.0,109550.0,False,68860.0,64280.0,False,,2024,19,15,True,True,
 17-3012,Electrical and Electronics Drafters,100,0.00015110434868296872,20020.0,20020.0,False,77960.0,73720.0,False,,2024,18,16,True,True,
 17-3013,Mechanical Drafters,101,0.00013600960919558445,39900.0,39900.0,False,74040.0,68510.0,False,,2024,7,5,True,True,
-17-3019,"Drafters, All Other",102,0.0,16010.0,16010.0,False,66530.0,62010.0,False,,2024,0,0,False,False,no_onet_iwa_links
+17-3019,"Drafters, All Other",102,,16010.0,16010.0,False,66530.0,62010.0,False,,2024,0,0,False,False,no_onet_iwa_links
 17-3021,Aerospace Engineering and Operations Technologists and Technicians,103,1.838595475454695e-05,9060.0,9060.0,False,86330.0,79830.0,False,,2024,14,5,True,True,
 17-3022,Civil Engineering Technologists and Technicians,104,0.0002678386106694862,62130.0,62130.0,False,68450.0,64200.0,False,,2024,14,10,True,True,
 17-3023,Electrical and Electronic Engineering Technologists and Technicians,105,0.0005891011774021919,92710.0,92710.0,False,78580.0,77180.0,False,,2024,28,18,True,True,
@@ -140,7 +140,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 19-1032,Foresters,120,6.988476440530762e-05,9650.0,9650.0,False,74670.0,70660.0,False,,2024,19,10,True,True,
 19-1041,Epidemiologists,121,0.00015843150776508196,11460.0,11460.0,False,94160.0,83980.0,False,,2024,15,13,True,True,
 19-1042,"Medical Scientists, Except Epidemiologists",122,0.0009690500602732167,156300.0,156300.0,False,112690.0,100590.0,False,,2024,15,12,True,True,
-19-1099,"Life Scientists, All Other",123,0.0,7320.0,7320.0,False,101940.0,87800.0,False,,2024,0,0,False,False,no_onet_iwa_links
+19-1099,"Life Scientists, All Other",123,,7320.0,7320.0,False,101940.0,87800.0,False,,2024,0,0,False,False,no_onet_iwa_links
 19-2011,Astronomers,124,1.2517249311449266e-05,1560.0,1560.0,False,134430.0,132170.0,False,,2024,17,13,True,True,
 19-2012,Physicists,125,0.00011752632109852891,21340.0,21340.0,False,166000.0,166290.0,False,,2024,8,7,True,True,
 19-2021,Atmospheric and Space Scientists,126,0.000235567448277387,8780.0,8780.0,False,103980.0,97450.0,False,,2024,21,14,True,True,
@@ -182,19 +182,19 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 21-1013,Marriage and Family Therapists,158,0.00031175722219182583,65870.0,65870.0,False,72720.0,63780.0,False,,2024,17,13,True,True,
 21-1014,Mental Health Counselors,159,0.000244797573891914,43105.0,,True,,,False,,2024,28,20,True,True,
 21-1015,Rehabilitation Counselors,160,0.00027104840996686435,88930.0,88930.0,False,51260.0,46110.0,False,,2024,15,7,True,True,
-21-1019,"Counselors, All Other",161,0.0,33340.0,33340.0,False,58070.0,49830.0,False,,2024,0,0,False,False,no_onet_iwa_links
+21-1019,"Counselors, All Other",161,,33340.0,33340.0,False,58070.0,49830.0,False,,2024,0,0,False,False,no_onet_iwa_links
 21-1021,"Child, Family, and School Social Workers",162,0.005020926593735924,382960.0,382960.0,False,62920.0,58570.0,False,,2024,18,14,True,True,
 21-1022,Healthcare Social Workers,163,0.0021309014520318964,185940.0,185940.0,False,72030.0,68090.0,False,,2024,16,11,True,True,
 21-1023,Mental Health and Substance Abuse Social Workers,164,0.0013679543854659259,125910.0,125910.0,False,68290.0,60060.0,False,,2024,15,9,True,True,
-21-1029,"Social Workers, All Other",165,0.0,64940.0,64940.0,False,74680.0,69480.0,False,,2024,0,0,False,False,no_onet_iwa_links
+21-1029,"Social Workers, All Other",165,,64940.0,64940.0,False,74680.0,69480.0,False,,2024,0,0,False,False,no_onet_iwa_links
 21-1091,Health Education Specialists,166,0.0003058902854492645,65150.0,65150.0,False,71700.0,63000.0,False,,2024,14,10,True,True,
 21-1092,Probation Officers and Correctional Treatment Specialists,167,0.00033621078833507976,86820.0,86820.0,False,71530.0,64520.0,False,,2024,16,12,True,True,
 21-1093,Social and Human Service Assistants,168,0.0015033286246276885,424220.0,424220.0,False,47090.0,45120.0,False,,2024,19,13,True,True,
 21-1094,Community Health Workers,169,0.0016812424168749663,60730.0,60730.0,False,55970.0,51030.0,False,,2024,22,17,True,True,
-21-1099,"Community and Social Service Specialists, All Other",170,0.0,110390.0,110390.0,False,58360.0,54940.0,False,,2024,0,0,False,False,no_onet_iwa_links
+21-1099,"Community and Social Service Specialists, All Other",170,,110390.0,110390.0,False,58360.0,54940.0,False,,2024,0,0,False,False,no_onet_iwa_links
 21-2011,Clergy,171,0.0019302004636487628,58080.0,58080.0,False,67160.0,60820.0,False,,2024,15,14,True,True,
 21-2021,"Directors, Religious Activities and Education",172,0.000551462083712312,21460.0,21460.0,False,65040.0,54840.0,False,,2024,19,15,True,True,
-21-2099,"Religious Workers, All Other",173,0.0,12170.0,12170.0,False,49830.0,45120.0,False,,2024,0,0,False,False,no_onet_iwa_links
+21-2099,"Religious Workers, All Other",173,,12170.0,12170.0,False,49830.0,45120.0,False,,2024,0,0,False,False,no_onet_iwa_links
 23-1011,Lawyers,174,0.005569987309666404,747750.0,747750.0,False,182760.0,151160.0,False,,2024,14,9,True,True,
 23-1012,Judicial Law Clerks,175,8.907474339935287e-05,13220.0,13220.0,False,69850.0,60400.0,False,,2024,10,6,True,True,
 23-1021,"Administrative Law Judges, Adjudicators, and Hearing Officers",176,0.00010092416290901592,16230.0,16230.0,False,122620.0,115230.0,False,,2024,11,6,True,True,
@@ -202,7 +202,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 23-1023,"Judges, Magistrate Judges, and Magistrates",178,0.00015842399474961657,25580.0,25580.0,False,143110.0,156210.0,False,,2024,11,5,True,True,
 23-2011,Paralegals and Legal Assistants,179,0.0024213468680108104,367220.0,367220.0,False,66510.0,61010.0,False,,2024,11,7,True,True,
 23-2093,"Title Examiners, Abstractors, and Searchers",180,0.0003287361220462507,48170.0,48170.0,False,59600.0,54980.0,False,,2024,12,11,True,True,
-23-2099,"Legal Support Workers, All Other",181,0.0,47380.0,47380.0,False,86220.0,68760.0,False,,2024,0,0,False,False,no_onet_iwa_links
+23-2099,"Legal Support Workers, All Other",181,,47380.0,47380.0,False,86220.0,68760.0,False,,2024,0,0,False,False,no_onet_iwa_links
 25-1011,"Business Teachers, Postsecondary",182,0.0015823509621517985,81780.0,81780.0,False,113840.0,97270.0,False,,2024,20,16,True,True,
 25-1021,"Computer Science Teachers, Postsecondary",183,0.0007156872748861796,36240.0,36240.0,False,105830.0,96690.0,False,,2024,20,16,True,True,
 25-1022,"Mathematical Science Teachers, Postsecondary",184,0.0009601830873862241,48820.0,48820.0,False,92880.0,79350.0,False,,2024,23,18,True,True,
@@ -222,7 +222,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 25-1065,"Political Science Teachers, Postsecondary",198,0.0003303856293015695,17170.0,17170.0,False,105160.0,94680.0,False,,2024,19,16,True,True,
 25-1066,"Psychology Teachers, Postsecondary",199,0.0017235598281775122,41610.0,41610.0,False,93530.0,80330.0,False,,2024,26,21,True,True,
 25-1067,"Sociology Teachers, Postsecondary",200,0.0002398303003142236,12380.0,12380.0,False,97270.0,82540.0,False,,2024,20,17,True,True,
-25-1069,"Social Sciences Teachers, Postsecondary, All Other",201,0.0,17540.0,17540.0,False,92950.0,75040.0,False,,2024,0,0,False,False,no_onet_iwa_links
+25-1069,"Social Sciences Teachers, Postsecondary, All Other",201,,17540.0,17540.0,False,92950.0,75040.0,False,,2024,0,0,False,False,no_onet_iwa_links
 25-1071,"Health Specialties Teachers, Postsecondary",202,0.004420278786438937,229720.0,229720.0,False,137900.0,105620.0,False,,2024,19,16,True,True,
 25-1072,"Nursing Instructors and Teachers, Postsecondary",203,0.0014556653526333328,74250.0,74250.0,False,87090.0,79940.0,False,,2024,23,18,True,True,
 25-1081,"Education Teachers, Postsecondary",204,0.0011380428737528356,59090.0,59090.0,False,78500.0,72090.0,False,,2024,21,17,True,True,
@@ -239,7 +239,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 25-1192,"Family and Consumer Sciences Teachers, Postsecondary",215,5.119290788366102e-05,2630.0,2630.0,False,84450.0,77280.0,False,,2024,21,17,True,True,
 25-1193,"Recreation and Fitness Studies Teachers, Postsecondary",216,0.00024398892134792669,12680.0,12680.0,False,87980.0,75890.0,False,,2024,20,16,True,True,
 25-1194,"Career/Technical Education Teachers, Postsecondary",217,0.0010404554389601963,111150.0,111150.0,False,68710.0,61490.0,False,,2024,15,11,True,True,
-25-1199,"Postsecondary Teachers, All Other",218,0.0,151530.0,151530.0,False,94470.0,78490.0,False,,2024,0,0,False,False,no_onet_iwa_links
+25-1199,"Postsecondary Teachers, All Other",218,,151530.0,151530.0,False,94470.0,78490.0,False,,2024,0,0,False,False,no_onet_iwa_links
 25-2011,"Preschool Teachers, Except Special Education",219,0.0041942163343927745,445080.0,445080.0,False,41450.0,37120.0,False,,2024,21,12,True,True,
 25-2012,"Kindergarten Teachers, Except Special Education",220,0.0010975037182439772,114410.0,114410.0,False,67020.0,61430.0,False,,2024,24,14,True,True,
 25-2021,"Elementary School Teachers, Except Special Education",221,0.013202980414498952,1393310.0,1393310.0,False,69790.0,62340.0,False,,2024,24,13,True,True,
@@ -257,7 +257,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 25-3021,Self-Enrichment Teachers,232,0.0055722289835902755,308520.0,308520.0,False,53330.0,45590.0,False,,2024,24,18,True,True,
 25-3031,"Substitute Teachers, Short-Term",233,0.0013974495007747791,481300.0,481300.0,False,44930.0,38470.0,False,,2024,14,8,True,True,
 25-3041,Tutors,233,0.001603577769278199,174660.0,174660.0,False,47780.0,40090.0,False,,2024,12,10,True,True,
-25-3099,"Teachers and Instructors, All Other",233,0.0,125010.0,125010.0,False,71610.0,64690.0,False,,2024,0,0,False,False,no_onet_iwa_links
+25-3099,"Teachers and Instructors, All Other",233,,125010.0,125010.0,False,71610.0,64690.0,False,,2024,0,0,False,False,no_onet_iwa_links
 25-4011,Archivists,234,0.0005316096469668438,7050.0,7050.0,False,67620.0,61570.0,False,,2024,12,9,True,True,
 25-4012,Curators,235,0.0004021444047852663,12280.0,12280.0,False,70060.0,61770.0,False,,2024,18,13,True,True,
 25-4013,Museum Technicians and Conservators,236,0.00012481627840125144,13070.0,13070.0,False,53630.0,47460.0,False,,2024,21,12,True,True,
@@ -268,13 +268,13 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 25-9042,"Teaching Assistants, Preschool, Elementary, Middle, and Secondary School, Except Special Education",241,0.00035967284766386034,43105.0,,True,,,False,,2024,19,9,True,True,
 25-9043,"Teaching Assistants, Special Education",241,0.00039352484227723176,43105.0,,True,,,False,,2024,19,10,True,True,
 25-9044,"Teaching Assistants, Postsecondary",242,0.0014992359032610521,155010.0,155010.0,False,47560.0,44930.0,False,,2024,15,12,True,True,
-25-9049,"Teaching Assistants, All Other",241,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-25-9099,"Educational Instruction and Library Workers, All Other",243,0.0,114640.0,114640.0,False,55700.0,48400.0,False,,2024,0,0,False,False,no_onet_iwa_links
+25-9049,"Teaching Assistants, All Other",241,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+25-9099,"Educational Instruction and Library Workers, All Other",243,,114640.0,114640.0,False,55700.0,48400.0,False,,2024,0,0,False,False,no_onet_iwa_links
 27-1011,Art Directors,244,0.0009374937376509802,50370.0,50370.0,False,128100.0,111040.0,False,,2024,15,11,True,True,
 27-1012,Craft Artists,245,2.935039668697797e-05,4370.0,4370.0,False,45340.0,38480.0,False,,2024,13,9,True,True,
 27-1013,"Fine Artists, Including Painters, Sculptors, and Illustrators",246,9.452499572193151e-05,10000.0,10000.0,False,76450.0,60560.0,False,,2024,23,14,True,True,
 27-1014,Special Effects Artists and Animators,247,0.00012757039319733504,21280.0,21280.0,False,110110.0,99800.0,False,,2024,9,4,True,True,
-27-1019,"Artists and Related Workers, All Other",248,0.0,7370.0,7370.0,False,79490.0,72760.0,False,,2024,0,0,False,False,no_onet_iwa_links
+27-1019,"Artists and Related Workers, All Other",248,,7370.0,7370.0,False,79490.0,72760.0,False,,2024,0,0,False,False,no_onet_iwa_links
 27-1021,Commercial and Industrial Designers,249,0.00027494195547363083,30250.0,30250.0,False,88000.0,79450.0,False,,2024,17,11,True,True,
 27-1022,Fashion Designers,250,0.0003490261302013935,20910.0,20910.0,False,122430.0,80690.0,False,,2024,15,11,True,True,
 27-1023,Floral Designers,251,0.0001723760609547254,40160.0,40160.0,False,37700.0,36120.0,False,,2024,15,9,True,True,
@@ -282,7 +282,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 27-1025,Interior Designers,253,0.000535528183023338,69580.0,69580.0,False,71430.0,63490.0,False,,2024,13,9,True,True,
 27-1026,Merchandise Displayers and Window Trimmers,254,0.0012891415754918275,192480.0,192480.0,False,40540.0,37350.0,False,,2024,14,9,True,True,
 27-1027,Set and Exhibit Designers,255,0.00013949915680714275,10850.0,10850.0,False,78450.0,66280.0,False,,2024,20,10,True,True,
-27-1029,"Designers, All Other",256,0.0,9680.0,9680.0,False,78000.0,66220.0,False,,2024,0,0,False,False,no_onet_iwa_links
+27-1029,"Designers, All Other",256,,9680.0,9680.0,False,78000.0,66220.0,False,,2024,0,0,False,False,no_onet_iwa_links
 27-2011,Actors,257,0.0005707429534544884,38800.0,38800.0,False,,,False,,2024,8,7,True,True,
 27-2012,Producers and Directors,258,0.015893271467448088,145270.0,145270.0,False,114280.0,83480.0,False,,2024,37,27,True,True,
 27-2021,Athletes and Sports Competitors,259,3.973358705642914e-05,14370.0,14370.0,False,259750.0,62360.0,False,,2024,5,4,True,True,
@@ -293,7 +293,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 27-2041,Music Directors and Composers,264,0.00031664901577904605,12330.0,12330.0,False,84230.0,63670.0,False,,2024,13,9,True,True,
 27-2042,Musicians and Singers,265,0.0003382374485569521,38350.0,38350.0,False,,,False,,2024,9,7,True,True,
 27-2091,"Disc Jockeys, Except Radio",266,7.792683784395849e-05,8170.0,8170.0,False,,,False,,2024,16,12,True,True,
-27-2099,"Entertainers and Performers, Sports and Related Workers, All Other",266,0.0,15040.0,15040.0,False,,,False,,2024,0,0,False,False,no_onet_iwa_links
+27-2099,"Entertainers and Performers, Sports and Related Workers, All Other",266,,15040.0,15040.0,False,,,False,,2024,0,0,False,False,no_onet_iwa_links
 27-3011,Broadcast Announcers and Radio Disc Jockeys,267,0.0023416132422415174,23880.0,23880.0,False,80110.0,45680.0,False,,2024,14,10,True,True,
 27-3023,"News Analysts, Reporters, and Journalists (##)",268,0.0037264592877086222,41550.0,41550.0,False,106030.0,60280.0,False,,2024,12,9,True,True,
 27-3031,Public Relations Specialists,269,0.023058216810928858,280590.0,280590.0,False,80310.0,69780.0,False,,2024,13,12,True,True,
@@ -302,7 +302,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 27-3043,Writers and Authors,272,0.004406128512131255,47800.0,47800.0,False,85780.0,72270.0,False,,2024,16,15,True,True,
 27-3091,Interpreters and Translators,273,0.004598770465564744,53360.0,53360.0,False,64950.0,59440.0,False,,2024,10,8,True,True,
 27-3092,Court Reporters and Simultaneous Captioners,274,3.7323509290702264e-05,12630.0,12630.0,False,74630.0,67310.0,False,,2024,9,7,True,True,
-27-3099,"Media and Communication Workers, All Other (##)",275,0.0,23590.0,23590.0,False,84870.0,71770.0,False,,2024,0,0,False,False,no_onet_iwa_links
+27-3099,"Media and Communication Workers, All Other (##)",275,,23590.0,23590.0,False,84870.0,71770.0,False,,2024,0,0,False,False,no_onet_iwa_links
 27-4011,Audio and Video Technicians,276,0.0018525168733889864,70080.0,70080.0,False,61370.0,54830.0,False,,2024,22,14,True,True,
 27-4012,Broadcast Technicians,277,7.345549666692882e-05,21080.0,21080.0,False,64220.0,53920.0,False,,2024,16,7,True,True,
 27-4014,Sound Engineering Technicians,278,5.168548616628053e-05,13050.0,13050.0,False,79280.0,66430.0,False,,2024,8,6,True,True,
@@ -310,13 +310,13 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 27-4021,Photographers,280,0.0007963583139988869,51230.0,51230.0,False,55650.0,42520.0,False,,2024,20,10,True,True,
 27-4031,"Camera Operators, Television, Video, and Film",281,0.00028901418617691273,24460.0,24460.0,False,79870.0,68810.0,False,,2024,15,8,True,True,
 27-4032,Film and Video Editors,282,0.0009821231202149735,28860.0,28860.0,False,83530.0,70980.0,False,,2024,14,9,True,True,
-27-4099,"Media and Communication Equipment Workers, All Other",279,0.0,13020.0,13020.0,False,78350.0,67190.0,False,,2024,0,0,False,False,no_onet_iwa_links
+27-4099,"Media and Communication Equipment Workers, All Other",279,,13020.0,13020.0,False,78350.0,67190.0,False,,2024,0,0,False,False,no_onet_iwa_links
 29-1011,Chiropractors,283,5.5131000035605976e-05,37630.0,37630.0,False,91830.0,79000.0,False,,2024,12,9,True,True,
 29-1021,"Dentists, General",284,0.0007185958187779055,113490.0,113490.0,False,196100.0,172790.0,False,,2024,17,7,True,True,
 29-1022,Oral and Maxillofacial Surgeons,285,7.589169506927341e-07,5330.0,5330.0,False,360240.0,,False,,2024,5,2,True,True,
 29-1023,Orthodontists,286,4.765092566835886e-06,5150.0,5150.0,False,254620.0,,False,,2024,11,5,True,True,
 29-1024,Prosthodontists,287,2.4623514963607574e-08,760.0,760.0,False,258660.0,,False,,2024,5,1,True,True,
-29-1029,"Dentists, All Other Specialists",288,0.0,5900.0,5900.0,False,246530.0,225770.0,False,,2024,0,0,False,False,no_onet_iwa_links
+29-1029,"Dentists, All Other Specialists",288,,5900.0,5900.0,False,246530.0,225770.0,False,,2024,0,0,False,False,no_onet_iwa_links
 29-1031,Dietitians and Nutritionists,289,0.002402032647737495,76570.0,76570.0,False,74770.0,73850.0,False,,2024,23,15,True,True,
 29-1041,Optometrists,290,2.041920985792115e-05,41890.0,41890.0,False,140940.0,134830.0,False,,2024,10,3,True,True,
 29-1051,Pharmacists,291,0.001909589644228164,328870.0,328870.0,False,137210.0,137480.0,False,,2024,24,15,True,True,
@@ -352,7 +352,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 29-1241,"Ophthalmologists, Except Pediatric",309,2.737030811802461e-05,12110.0,12110.0,False,301500.0,,False,,2024,16,8,True,True,
 29-1242,"Orthopedic Surgeons, Except Pediatric",315,2.6421041028544294e-05,14160.0,14160.0,False,365060.0,,False,,2024,17,8,True,True,
 29-1243,Pediatric Surgeons,315,2.304742371167232e-06,1050.0,1050.0,False,450810.0,,False,,2024,19,9,True,True,
-29-1249,"Surgeons, All Other",315,0.0,24080.0,24080.0,False,371280.0,,False,,2024,0,0,False,False,no_onet_iwa_links
+29-1249,"Surgeons, All Other",315,,24080.0,24080.0,False,371280.0,,False,,2024,0,0,False,False,no_onet_iwa_links
 29-1291,Acupuncturists,316,9.447842668906382e-06,8440.0,8440.0,False,89750.0,78140.0,False,,2024,13,7,True,True,
 29-1292,Dental Hygienists,317,0.00016392885824369706,219070.0,219070.0,False,93890.0,94260.0,False,,2024,12,5,True,True,
 29-1299,"Healthcare Diagnosing or Treating Practitioners, All Other",316,0.00011881188747623096,30870.0,30870.0,False,128680.0,113730.0,False,,2024,24,13,True,True,
@@ -405,7 +405,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 33-1012,First-Line Supervisors of Police and Detectives,359,0.00043264110825690913,153130.0,153130.0,False,110990.0,105980.0,False,,2024,18,9,True,True,
 33-1021,First-Line Supervisors of Fire Fighting and Prevention Workers,360,9.508294683387329e-05,93680.0,93680.0,False,97030.0,92430.0,False,,2024,25,7,True,True,
 33-1091,First-Line Supervisors of Security Workers,361,0.00020553715266455013,70310.0,70310.0,False,62990.0,58610.0,False,,2024,25,12,True,True,
-33-1099,"First-Line Supervisors of Protective Service Workers, All Other",361,0.0,20460.0,20460.0,False,73320.0,74960.0,False,,2024,0,0,False,False,no_onet_iwa_links
+33-1099,"First-Line Supervisors of Protective Service Workers, All Other",361,,20460.0,20460.0,False,73320.0,74960.0,False,,2024,0,0,False,False,no_onet_iwa_links
 33-2011,Firefighters,362,0.0004886145360627385,332240.0,332240.0,False,63890.0,59530.0,False,,2024,20,10,True,True,
 33-2021,Fire Inspectors and Investigators,363,5.677734393991841e-05,14050.0,14050.0,False,87440.0,78060.0,False,,2024,24,13,True,True,
 33-2022,Forest Fire Inspectors and Prevention Specialists,364,1.6639710868091013e-06,2780.0,2780.0,False,61820.0,52380.0,False,,2024,15,4,True,True,
@@ -432,7 +432,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 35-2013,"Cooks, Private Household",384,1.4550405525194046e-06,900.0,900.0,False,51290.0,44530.0,False,,2024,8,5,True,True,
 35-2014,"Cooks, Restaurant",385,0.0006117230702286405,1452130.0,1452130.0,False,37730.0,36830.0,False,,2024,15,9,True,True,
 35-2015,"Cooks, Short Order",386,8.814706637637928e-06,150420.0,150420.0,False,35660.0,35620.0,False,,2024,8,4,True,True,
-35-2019,"Cooks, All Other",387,0.0,23590.0,23590.0,False,38000.0,36210.0,False,,2024,0,0,False,False,no_onet_iwa_links
+35-2019,"Cooks, All Other",387,,23590.0,23590.0,False,38000.0,36210.0,False,,2024,0,0,False,False,no_onet_iwa_links
 35-2021,Food Preparation Workers,388,0.0005715968928393418,888770.0,888770.0,False,33940.0,34220.0,False,,2024,16,9,True,True,
 35-3011,Bartenders,389,0.00016786882776102913,745610.0,745610.0,False,39880.0,33530.0,False,,2024,13,8,True,True,
 35-3023,Fast Food and Counter Workers (##),390,0.03297313780964776,3780930.0,3780930.0,False,31350.0,30480.0,False,,2024,20,11,True,True,
@@ -441,17 +441,17 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 35-9011,Dining Room and Cafeteria Attendants and Bartender Helpers,393,0.0001453592123158991,522010.0,522010.0,False,34190.0,32670.0,False,,2024,12,7,True,True,
 35-9021,Dishwashers,394,1.3965263947629262e-05,471670.0,471670.0,False,33220.0,33670.0,False,,2024,9,3,True,True,
 35-9031,"Hosts and Hostesses, Restaurant, Lounge, and Coffee Shop",395,0.0004163308538830726,427150.0,427150.0,False,32030.0,30380.0,False,,2024,15,11,True,True,
-35-9099,"Food Preparation and Serving Related Workers, All Other",396,0.0,89580.0,89580.0,False,35990.0,34830.0,False,,2024,0,0,False,False,no_onet_iwa_links
+35-9099,"Food Preparation and Serving Related Workers, All Other",396,,89580.0,89580.0,False,35990.0,34830.0,False,,2024,0,0,False,False,no_onet_iwa_links
 37-1011,First-Line Supervisors of Housekeeping and Janitorial Workers,397,0.00032080345796107253,174660.0,174660.0,False,51170.0,47520.0,False,,2024,19,11,True,True,
 37-1012,"First-Line Supervisors of Landscaping, Lawn Service, and Groundskeeping Workers",398,0.00038377136405456566,124130.0,124130.0,False,59380.0,56170.0,False,,2024,21,11,True,True,
 37-2011,"Janitors and Cleaners, Except Maids and Housekeeping Cleaners",399,0.0008557494883337563,2199900.0,2199900.0,False,37460.0,35930.0,False,,2024,13,4,True,True,
 37-2012,Maids and Housekeeping Cleaners,400,0.00018255847738808906,854910.0,854910.0,False,36180.0,34660.0,False,,2024,10,3,True,True,
-37-2019,"Building Cleaning Workers, All Other",401,0.0,16370.0,16370.0,False,44150.0,42360.0,False,,2024,0,0,False,False,no_onet_iwa_links
+37-2019,"Building Cleaning Workers, All Other",401,,16370.0,16370.0,False,44150.0,42360.0,False,,2024,0,0,False,False,no_onet_iwa_links
 37-2021,Pest Control Workers,402,6.585297161729583e-05,96110.0,96110.0,False,45800.0,44730.0,False,,2024,11,6,True,True,
 37-3011,Landscaping and Groundskeeping Workers,403,0.0014891134787379213,943430.0,943430.0,False,40880.0,38090.0,False,,2024,15,4,True,True,
 37-3012,"Pesticide Handlers, Sprayers, and Applicators, Vegetation",404,1.263401296796104e-06,25200.0,25200.0,False,45960.0,45200.0,False,,2024,8,3,True,True,
 37-3013,Tree Trimmers and Pruners,405,7.678475959992605e-05,47870.0,47870.0,False,54970.0,50430.0,False,,2024,15,5,True,True,
-37-3019,"Grounds Maintenance Workers, All Other",406,0.0,13580.0,13580.0,False,47180.0,43410.0,False,,2024,0,0,False,False,no_onet_iwa_links
+37-3019,"Grounds Maintenance Workers, All Other",406,,13580.0,13580.0,False,47180.0,43410.0,False,,2024,0,0,False,False,no_onet_iwa_links
 39-1013,First-line Supervisors of Gambling Services Workers (##),407,8.908458196931957e-05,25530.0,25530.0,False,62600.0,61590.0,False,,2024,22,14,True,True,
 39-1014,"First-line Supervisors of Entertainment and Recreation Workers, Except Gambling Services",408,0.0002666685801746729,92830.0,92830.0,False,51400.0,46900.0,False,,2024,18,11,True,True,
 39-1022,First-Line Supervisors of Personal Service Workers,408,0.00023794853041678537,107060.0,107060.0,False,50920.0,47080.0,False,,2024,14,8,True,True,
@@ -459,13 +459,13 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 39-2021,Animal Caretakers,410,0.0011746530483492752,277300.0,277300.0,False,34750.0,33470.0,False,,2024,19,14,True,True,
 39-3011,Gambling Dealers,411,0.0002533137810957834,82980.0,82980.0,False,40420.0,33280.0,False,,2024,13,9,True,True,
 39-3012,Gambling and Sports Book Writers and Runners,412,2.4500071679276656e-05,7600.0,7600.0,False,32570.0,30460.0,False,,2024,11,8,True,True,
-39-3019,"Gambling Service Workers, All Other",413,0.0,14920.0,14920.0,False,37590.0,34530.0,False,,2024,0,0,False,False,no_onet_iwa_links
+39-3019,"Gambling Service Workers, All Other",413,,14920.0,14920.0,False,37590.0,34530.0,False,,2024,0,0,False,False,no_onet_iwa_links
 39-3021,Motion Picture Projectionists,414,1.3181701969887903e-06,1950.0,1950.0,False,50290.0,38180.0,False,,2024,8,4,True,True,
 39-3031,"Ushers, Lobby Attendants, and Ticket Takers",415,0.00018397807665375727,119210.0,119210.0,False,31770.0,31150.0,False,,2024,16,9,True,True,
 39-3091,Amusement and Recreation Attendants,416,0.0010281037075516913,371590.0,371590.0,False,31350.0,30490.0,False,,2024,15,11,True,True,
 39-3092,Costume Attendants,417,5.4230837367863465e-05,6290.0,6290.0,False,65890.0,54810.0,False,,2024,19,7,True,True,
 39-3093,"Locker Room, Coatroom, and Dressing Room Attendants",418,3.157880799284677e-05,14960.0,14960.0,False,36490.0,34800.0,False,,2024,19,10,True,True,
-39-3099,"Entertainment Attendants and Related Workers, All Other",419,0.0,8060.0,8060.0,False,36180.0,34550.0,False,,2024,0,0,False,False,no_onet_iwa_links
+39-3099,"Entertainment Attendants and Related Workers, All Other",419,,8060.0,8060.0,False,36180.0,34550.0,False,,2024,0,0,False,False,no_onet_iwa_links
 39-4011,Embalmers,420,2.2474197706852905e-06,3420.0,3420.0,False,57520.0,56280.0,False,,2024,15,5,True,True,
 39-4012,Crematory Operators,421,6.370943255735793e-06,2950.0,2950.0,False,44790.0,42880.0,False,,2024,13,6,True,True,
 39-4021,Funeral Attendants,422,0.00020581394671268001,30560.0,30560.0,False,35900.0,34610.0,False,,2024,17,8,True,True,
@@ -484,7 +484,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 39-9031,Exercise Trainers and Group Fitness Instructors,435,0.0009830504664991287,303620.0,303620.0,False,51360.0,46180.0,False,,2024,16,9,True,True,
 39-9032,Recreation Workers,436,0.0025650233274717373,309640.0,309640.0,False,37170.0,35380.0,False,,2024,24,16,True,True,
 39-9041,Residential Advisors,437,0.00024415678588493616,82810.0,82810.0,False,41590.0,39180.0,False,,2024,27,14,True,True,
-39-9099,"Personal Care and Service Workers, All Other",421,0.0,62390.0,62390.0,False,37990.0,37900.0,False,,2024,0,0,False,False,no_onet_iwa_links
+39-9099,"Personal Care and Service Workers, All Other",421,,62390.0,62390.0,False,37990.0,37900.0,False,,2024,0,0,False,False,no_onet_iwa_links
 41-1011,First-Line Supervisors of Retail Sales Workers,438,0.0021016036523255734,1113160.0,1113160.0,False,52350.0,47320.0,False,,2024,21,11,True,True,
 41-1012,First-Line Supervisors of Non-Retail Sales Workers,439,0.0012674619298315322,219010.0,219010.0,False,97870.0,84130.0,False,,2024,20,14,True,True,
 41-2011,Cashiers,440,0.0076043163631008505,3148030.0,3148030.0,False,31810.0,31190.0,False,,2024,18,12,True,True,
@@ -506,11 +506,11 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 41-9031,Sales Engineers,456,0.000997097603366598,56690.0,56690.0,False,130410.0,121520.0,False,,2024,22,20,True,True,
 41-9041,Telemarketers,457,0.0007253684734158172,66430.0,66430.0,False,36340.0,34410.0,False,,2024,9,9,True,True,
 41-9091,"Door-to-Door Sales Workers, News and Street Vendors, and Related Workers",458,9.431782801013651e-06,4590.0,4590.0,False,39890.0,34530.0,False,,2024,10,7,True,True,
-41-9099,"Sales and Related Workers, All Other",459,0.0,99070.0,99070.0,False,57030.0,46370.0,False,,2024,0,0,False,False,no_onet_iwa_links
+41-9099,"Sales and Related Workers, All Other",459,,99070.0,99070.0,False,57030.0,46370.0,False,,2024,0,0,False,False,no_onet_iwa_links
 43-1011,First-Line Supervisors of Office and Administrative Support Workers,460,0.008115886686836427,1495580.0,1495580.0,False,71560.0,66140.0,False,,2024,20,16,True,True,
 43-2011,"Switchboard Operators, Including Answering Service",461,6.546463995170934e-05,35730.0,35730.0,False,42130.0,38370.0,False,,2024,19,12,True,True,
 43-2021,Telephone Operators,462,3.196117216756337e-05,3950.0,3950.0,False,42880.0,39130.0,False,,2024,10,7,True,True,
-43-2099,"Communications Equipment Operators, All Other (##)",463,0.0,1390.0,1390.0,False,55890.0,49910.0,False,,2024,0,0,False,False,no_onet_iwa_links
+43-2099,"Communications Equipment Operators, All Other (##)",463,,1390.0,1390.0,False,55890.0,49910.0,False,,2024,0,0,False,False,no_onet_iwa_links
 43-3011,Bill and Account Collectors,464,0.00021154736201395343,165020.0,165020.0,False,48370.0,46040.0,False,,2024,12,8,True,True,
 43-3021,Billing and Posting Clerks,465,0.005847753318378465,417500.0,417500.0,False,49490.0,47170.0,False,,2024,24,19,True,True,
 43-3031,"Bookkeeping, Accounting, and Auditing Clerks",466,0.010798452574692023,1455770.0,1455770.0,False,52020.0,49210.0,False,,2024,18,13,True,True,
@@ -518,7 +518,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 43-3051,Payroll and Timekeeping Clerks,468,0.0007362305876684737,156950.0,156950.0,False,56870.0,55290.0,False,,2024,17,14,True,True,
 43-3061,Procurement Clerks,469,0.0005803750425448327,59900.0,59900.0,False,50430.0,48510.0,False,,2024,18,12,True,True,
 43-3071,Tellers,470,0.002633631540824197,339340.0,339340.0,False,40940.0,39340.0,False,,2024,18,15,True,True,
-43-3099,"Financial Clerks, All Other",471,0.0,37030.0,37030.0,False,55330.0,52150.0,False,,2024,0,0,False,False,no_onet_iwa_links
+43-3099,"Financial Clerks, All Other",471,,37030.0,37030.0,False,55330.0,52150.0,False,,2024,0,0,False,False,no_onet_iwa_links
 43-4011,Brokerage Clerks,472,0.00014437385877078988,40090.0,40090.0,False,67680.0,62940.0,False,,2024,12,9,True,True,
 43-4021,Correspondence Clerks,473,1.861966532687394e-05,6260.0,6260.0,False,46610.0,46740.0,False,,2024,13,10,True,True,
 43-4031,"Court, Municipal, and License Clerks",474,0.002435301160766104,170010.0,170010.0,False,51200.0,47700.0,False,,2024,25,19,True,True,
@@ -535,7 +535,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 43-4161,"Human Resources Assistants, Except Payroll and Timekeeping",485,0.0004975920886800602,92580.0,92580.0,False,50950.0,49440.0,False,,2024,11,9,True,True,
 43-4171,Receptionists and Information Clerks,486,0.0032071268265236167,964530.0,964530.0,False,38480.0,37230.0,False,,2024,18,14,True,True,
 43-4181,Reservation and Transportation Ticket Agents and Travel Clerks,487,0.0019184670664614658,127440.0,127440.0,False,47720.0,41460.0,False,,2024,17,12,True,True,
-43-4199,"Information and Record Clerks, All Other",488,0.0,143910.0,143910.0,False,50200.0,48360.0,False,,2024,0,0,False,False,no_onet_iwa_links
+43-4199,"Information and Record Clerks, All Other",488,,143910.0,143910.0,False,50200.0,48360.0,False,,2024,0,0,False,False,no_onet_iwa_links
 43-5011,Cargo and Freight Agents,489,0.0007854857521615699,97800.0,97800.0,False,55420.0,49900.0,False,,2024,28,17,True,True,
 43-5021,Couriers and Messengers,490,0.00018183960233290083,71920.0,71920.0,False,40060.0,38340.0,False,,2024,13,6,True,True,
 43-5031,Public Safety Telecommunicators,491,0.000645606491871573,101140.0,101140.0,False,54800.0,50730.0,False,,2024,18,11,True,True,
@@ -560,7 +560,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 43-9071,"Office Machine Operators, Except Computer",510,2.030394073157294e-05,24740.0,24740.0,False,41620.0,39020.0,False,,2024,17,8,True,True,
 43-9081,Proofreaders and Copy Markers,511,2.603200130871579e-05,5160.0,5160.0,False,52730.0,49210.0,False,,2024,7,6,True,True,
 43-9111,Statistical Assistants,512,1.2990419026078766e-05,5900.0,5900.0,False,55470.0,51440.0,False,,2024,10,9,True,True,
-43-9199,"Office and Administrative Support Workers, All Other",513,0.0,195890.0,195890.0,False,48700.0,46040.0,False,,2024,0,0,False,False,no_onet_iwa_links
+43-9199,"Office and Administrative Support Workers, All Other",513,,195890.0,195890.0,False,48700.0,46040.0,False,,2024,0,0,False,False,no_onet_iwa_links
 45-1011,"First-Line Supervisors of Farming, Fishing, and Forestry Workers",514,1.66313109055411e-05,29530.0,29530.0,False,63360.0,59330.0,False,,2024,18,4,True,True,
 45-2011,Agricultural Inspectors,515,5.3090476529337284e-06,12090.0,12090.0,False,55650.0,50990.0,False,,2024,11,5,True,True,
 45-2021,Animal Breeders,516,1.834047931913113e-06,1730.0,1730.0,False,56150.0,52000.0,False,,2024,14,9,True,True,
@@ -568,13 +568,13 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 45-2091,Agricultural Equipment Operators,518,1.394991332162635e-05,30940.0,30940.0,False,43920.0,42580.0,False,,2024,13,5,True,True,
 45-2092,"Farmworkers and Laborers, Crop, Nursery, and Greenhouse",519,0.0005645242127459814,261690.0,261690.0,False,37850.0,35690.0,False,,2024,19,6,True,True,
 45-2093,"Farmworkers, Farm, Ranch, and Aquacultural Animals",520,5.9741753067548786e-05,35420.0,35420.0,False,38580.0,36150.0,False,,2024,12,6,True,True,
-45-2099,"Agricultural Workers, All Other",521,0.0,4980.0,4980.0,False,45780.0,40390.0,False,,2024,0,0,False,False,no_onet_iwa_links
+45-2099,"Agricultural Workers, All Other",521,,4980.0,4980.0,False,45780.0,40390.0,False,,2024,0,0,False,False,no_onet_iwa_links
 45-3031,Fishing and Hunting Workers (##),522,8.311985284905616e-05,43105.0,,True,,,False,,2024,17,5,True,True,
 45-4011,Forest and Conservation Workers,523,3.618387232561881e-06,5630.0,5630.0,False,42830.0,43680.0,False,,2024,14,4,True,True,
 45-4021,Fallers,524,3.2380127895937493e-07,4110.0,4110.0,False,59120.0,53900.0,False,,2024,10,2,True,True,
 45-4022,Logging Equipment Operators,525,1.2880476509023322e-06,22520.0,22520.0,False,52020.0,49210.0,False,,2024,7,2,True,True,
 45-4023,Log Graders and Scalers,526,1.2464747436076985e-06,3310.0,3310.0,False,48130.0,46710.0,False,,2024,8,3,True,True,
-45-4029,"Logging Workers, All Other",527,0.0,2160.0,2160.0,False,53820.0,52000.0,False,,2024,0,0,False,False,no_onet_iwa_links
+45-4029,"Logging Workers, All Other",527,,2160.0,2160.0,False,53820.0,52000.0,False,,2024,0,0,False,False,no_onet_iwa_links
 47-1011,First-Line Supervisors of Construction Trades and Extraction Workers,528,0.0029196414234147184,806080.0,806080.0,False,84500.0,78690.0,False,,2024,19,11,True,True,
 47-2011,Boilermakers,529,1.1934169979010724e-06,10170.0,10170.0,False,76900.0,73340.0,False,,2024,14,3,True,True,
 47-2021,Brickmasons and Blockmasons,530,3.161158667842709e-05,53520.0,53520.0,False,65390.0,60800.0,False,,2024,13,6,True,True,
@@ -612,7 +612,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 47-3014,"Helpers--Painters, Paperhangers, Plasterers, and Stucco Masons",562,2.359501454158513e-07,7220.0,7220.0,False,40880.0,38140.0,False,,2024,8,2,True,True,
 47-3015,"Helpers--Pipelayers, Plumbers, Pipefitters, and Steamfitters",563,4.152963837091295e-06,43640.0,43640.0,False,41720.0,39270.0,False,,2024,13,4,True,True,
 47-3016,Helpers--Roofers,564,1.6895599055400988e-07,5170.0,5170.0,False,42070.0,40590.0,False,,2024,11,2,True,True,
-47-3019,"Helpers, Construction Trades, All Other",565,0.0,25510.0,25510.0,False,44040.0,40760.0,False,,2024,0,0,False,False,no_onet_iwa_links
+47-3019,"Helpers, Construction Trades, All Other",565,,25510.0,25510.0,False,44040.0,40760.0,False,,2024,0,0,False,False,no_onet_iwa_links
 47-4011,Construction and Building Inspectors,566,0.00048750183507551557,137210.0,137210.0,False,76430.0,72120.0,False,,2024,28,15,True,True,
 47-4021,Elevator and Escalator Installers and Repairers,567,1.5452182244883742e-05,23340.0,23340.0,False,104860.0,106580.0,False,,2024,15,4,True,True,
 47-4031,Fence Erectors,568,2.8409451330034874e-05,22640.0,22640.0,False,50550.0,46940.0,False,,2024,11,2,True,True,
@@ -631,11 +631,11 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 47-5041,Continuous Mining Machine Operators,580,5.0207574186088796e-08,14340.0,14340.0,False,63920.0,63380.0,False,,2024,13,1,True,True,
 47-5043,"Roof Bolters, Mining",581,1.0060094827953841e-07,2230.0,2230.0,False,74760.0,76640.0,False,,2024,8,1,True,True,
 47-5044,"Loading and Moving Machine Operators, Underground Mining (##)",582,3.340703542741745e-06,6130.0,6130.0,False,68470.0,68860.0,False,,2024,20,6,True,True,
-47-5049,"Underground Mining Machine Operators, All Other (##)",583,0.0,3480.0,3480.0,False,67830.0,67220.0,False,,2024,0,0,False,False,no_onet_iwa_links
-47-5051,"Rock Splitters, Quarry",584,0.0,3080.0,3080.0,False,50540.0,47460.0,False,,2024,6,0,True,False,no_released_iwa_links
+47-5049,"Underground Mining Machine Operators, All Other (##)",583,,3480.0,3480.0,False,67830.0,67220.0,False,,2024,0,0,False,False,no_onet_iwa_links
+47-5051,"Rock Splitters, Quarry",584,,3080.0,3080.0,False,50540.0,47460.0,False,,2024,6,0,True,False,no_released_iwa_links
 47-5071,"Roustabouts, Oil and Gas",585,1.4813878243352546e-06,45330.0,45330.0,False,49060.0,47510.0,False,,2024,12,2,True,True,
 47-5081,Helpers--Extraction Workers,586,2.7171057282061034e-07,6720.0,6720.0,False,50330.0,48400.0,False,,2024,12,2,True,True,
-47-5099,"Extraction Workers, All Other (##)",583,0.0,6070.0,6070.0,False,54780.0,50110.0,False,,2024,0,0,False,False,no_onet_iwa_links
+47-5099,"Extraction Workers, All Other (##)",583,,6070.0,6070.0,False,54780.0,50110.0,False,,2024,0,0,False,False,no_onet_iwa_links
 49-1011,"First-Line Supervisors of Mechanics, Installers, and Repairers",587,0.003006486182911019,600680.0,600680.0,False,82930.0,78300.0,False,,2024,22,13,True,True,
 49-2011,"Computer, Automated Teller, and Office Machine Repairers",588,0.00023944966364147254,73010.0,73010.0,False,49820.0,46860.0,False,,2024,21,10,True,True,
 49-2021,"Radio, Cellular, and Tower Equipment Installers and Repairers",589,7.500716192662607e-06,11400.0,11400.0,False,69180.0,64190.0,False,,2024,19,4,True,True,
@@ -676,7 +676,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 49-9062,Medical Equipment Repairers,624,5.643439241728028e-05,60830.0,60830.0,False,66810.0,62630.0,False,,2024,20,8,True,True,
 49-9063,Musical Instrument Repairers and Tuners,625,1.8725683285773237e-07,5730.0,5730.0,False,49020.0,45320.0,False,,2024,16,2,True,True,
 49-9064,Watch and Clock Repairers,626,6.092008277397488e-07,1300.0,1300.0,False,62450.0,60690.0,False,,2024,15,6,True,True,
-49-9069,"Precision Instrument and Equipment Repairers, All Other",627,0.0,9680.0,9680.0,False,70420.0,67080.0,False,,2024,0,0,False,False,no_onet_iwa_links
+49-9069,"Precision Instrument and Equipment Repairers, All Other",627,,9680.0,9680.0,False,70420.0,67080.0,False,,2024,0,0,False,False,no_onet_iwa_links
 49-9071,"Maintenance and Repair Workers, General",628,0.001588643864767589,1531700.0,1531700.0,False,52430.0,48620.0,False,,2024,30,9,True,True,
 49-9081,Wind Turbine Service Technicians,629,4.956628538088372e-06,11220.0,11220.0,False,67580.0,62580.0,False,,2024,10,3,True,True,
 49-9091,"Coin, Vending, and Amusement Machine Servicers and Repairers",630,1.0898337703366058e-05,28260.0,28260.0,False,48530.0,47350.0,False,,2024,15,5,True,True,
@@ -697,7 +697,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 51-2051,Fiberglass Laminators and Fabricators,645,2.046178026134704e-06,18520.0,18520.0,False,47320.0,45760.0,False,,2024,13,5,True,True,
 51-2061,Timing Device Assemblers and Adjusters,646,2.784084425670036e-08,230.0,230.0,False,42410.0,40790.0,False,,2024,10,3,True,True,
 51-2092,Team Assemblers,647,0.0003863342975397045,728900.0,728900.0,False,44860.0,42210.0,True,51-2090,2024,11,5,True,True,
-51-2099,"Assemblers and Fabricators, All Other",648,0.0,728900.0,728900.0,False,44860.0,42210.0,True,51-2090,2024,0,0,False,False,no_onet_iwa_links
+51-2099,"Assemblers and Fabricators, All Other",648,,728900.0,728900.0,False,44860.0,42210.0,True,51-2090,2024,0,0,False,False,no_onet_iwa_links
 51-3011,Bakers,649,4.324663069013357e-05,231890.0,231890.0,False,37670.0,36650.0,False,,2024,17,5,True,True,
 51-3021,Butchers and Meat Cutters,650,6.754014271341802e-05,140040.0,140040.0,False,41300.0,38960.0,False,,2024,10,6,True,True,
 51-3022,"Meat, Poultry, and Fish Cutters and Trimmers",651,7.418027080161329e-06,141090.0,141090.0,False,38640.0,37700.0,False,,2024,7,2,True,True,
@@ -705,7 +705,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 51-3091,"Food and Tobacco Roasting, Baking, and Drying Machine Operators and Tenders",653,3.785228905935288e-06,19500.0,19500.0,False,44140.0,42730.0,False,,2024,17,5,True,True,
 51-3092,Food Batchmakers,654,2.5898662288253263e-05,171660.0,171660.0,False,42830.0,40790.0,False,,2024,18,5,True,True,
 51-3093,Food Cooking Machine Operators and Tenders,655,5.369201617342054e-06,27660.0,27660.0,False,41930.0,40550.0,False,,2024,17,5,True,True,
-51-3099,"Food Processing Workers, All Other",656,0.0,57920.0,57920.0,False,39260.0,38420.0,False,,2024,0,0,False,False,no_onet_iwa_links
+51-3099,"Food Processing Workers, All Other",656,,57920.0,57920.0,False,39260.0,38420.0,False,,2024,0,0,False,False,no_onet_iwa_links
 51-4021,"Extruding and Drawing Machine Setters, Operators, and Tenders, Metal and Plastic",657,3.211099335600685e-05,65700.0,65700.0,False,48170.0,46980.0,False,,2024,16,5,True,True,
 51-4022,"Forging Machine Setters, Operators, and Tenders, Metal and Plastic",658,4.513789356860371e-06,8760.0,8760.0,False,50900.0,49240.0,False,,2024,13,5,True,True,
 51-4023,"Rolling Machine Setters, Operators, and Tenders, Metal and Plastic",659,7.116299355831853e-06,22350.0,22350.0,False,50940.0,48630.0,False,,2024,19,7,True,True,
@@ -729,7 +729,7 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 51-4192,"Layout Workers, Metal and Plastic",677,1.5680450055164345e-05,5610.0,5610.0,False,65770.0,61870.0,False,,2024,11,3,True,True,
 51-4193,"Plating Machine Setters, Operators, and Tenders, Metal and Plastic",678,7.006697380646309e-06,31510.0,31510.0,False,43820.0,41600.0,False,,2024,24,7,True,True,
 51-4194,"Tool Grinders, Filers, and Sharpeners",679,1.2286443885812692e-06,5730.0,5730.0,False,51790.0,48970.0,False,,2024,22,5,True,True,
-51-4199,"Metal Workers and Plastic Workers, All Other",680,0.0,20270.0,20270.0,False,45850.0,42750.0,False,,2024,0,0,False,False,no_onet_iwa_links
+51-4199,"Metal Workers and Plastic Workers, All Other",680,,20270.0,20270.0,False,45850.0,42750.0,False,,2024,0,0,False,False,no_onet_iwa_links
 51-5111,Prepress Technicians and Workers,681,0.0002904005788568688,23070.0,23070.0,False,49130.0,47300.0,False,,2024,11,5,True,True,
 51-5112,Printing Press Operators,682,0.0018452547930290415,145110.0,145110.0,False,46620.0,45160.0,False,,2024,21,8,True,True,
 51-5113,Print Binding and Finishing Workers,683,1.7178476854702962e-05,36470.0,36470.0,False,43040.0,39820.0,False,,2024,18,5,True,True,
@@ -747,14 +747,14 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 51-6091,"Extruding and Forming Machine Setters, Operators, and Tenders, Synthetic and Glass Fibers",695,1.196003991837555e-06,14900.0,14900.0,False,47420.0,44980.0,False,,2024,13,3,True,True,
 51-6092,Fabric and Apparel Patternmakers,696,3.522172399041523e-05,2860.0,2860.0,False,71630.0,67670.0,False,,2024,11,3,True,True,
 51-6093,Upholsterers,697,1.906466323720464e-05,20990.0,20990.0,False,46960.0,46190.0,False,,2024,18,6,True,True,
-51-6099,"Textile, Apparel, and Furnishings Workers, All Other",698,0.0,14450.0,14450.0,False,40410.0,37010.0,False,,2024,0,0,False,False,no_onet_iwa_links
+51-6099,"Textile, Apparel, and Furnishings Workers, All Other",698,,14450.0,14450.0,False,40410.0,37010.0,False,,2024,0,0,False,False,no_onet_iwa_links
 51-7011,Cabinetmakers and Bench Carpenters,699,0.001047114806355877,79540.0,79540.0,False,47460.0,46020.0,False,,2024,17,8,True,True,
 51-7021,Furniture Finishers,700,1.3194110609679693e-05,14230.0,14230.0,False,44310.0,42530.0,False,,2024,15,7,True,True,
 51-7031,"Model Makers, Wood",701,1.7772649670994597e-07,360.0,360.0,False,59780.0,51850.0,False,,2024,15,5,True,True,
 51-7032,"Patternmakers, Wood",702,1.270576704673877e-07,180.0,180.0,False,57920.0,52520.0,False,,2024,19,7,True,True,
 51-7041,"Sawing Machine Setters, Operators, and Tenders, Wood",703,8.601737765749122e-06,43140.0,43140.0,False,42390.0,39950.0,False,,2024,19,5,True,True,
 51-7042,"Woodworking Machine Setters, Operators, and Tenders, Except Sawing",704,0.0007650049218548408,63350.0,63350.0,False,42290.0,40440.0,False,,2024,21,5,True,True,
-51-7099,"Woodworkers, All Other",705,0.0,6590.0,6590.0,False,43730.0,41220.0,False,,2024,0,0,False,False,no_onet_iwa_links
+51-7099,"Woodworkers, All Other",705,,6590.0,6590.0,False,43730.0,41220.0,False,,2024,0,0,False,False,no_onet_iwa_links
 51-8011,Nuclear Power Reactor Operators,706,8.36199851902095e-06,5720.0,5720.0,False,122830.0,122610.0,False,,2024,12,6,True,True,
 51-8012,Power Distributors and Dispatchers,707,7.670841014025483e-06,9180.0,9180.0,False,109620.0,107240.0,False,,2024,10,5,True,True,
 51-8013,Power Plant Operators,708,5.245126226459727e-05,30720.0,30720.0,False,95990.0,99670.0,False,,2024,32,10,True,True,
@@ -793,12 +793,12 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 51-9196,"Paper Goods Machine Setters, Operators, and Tenders",740,4.373660060852578e-06,96950.0,96950.0,False,51750.0,49390.0,False,,2024,10,1,True,True,
 51-9197,Tire Builders,741,8.571026929071289e-07,20970.0,20970.0,False,56230.0,55580.0,False,,2024,11,2,True,True,
 51-9198,Helpers--Production Workers,742,2.5177160104228194e-05,167490.0,167490.0,False,40080.0,38220.0,False,,2024,23,6,True,True,
-51-9199,"Production Workers, All Other",734,0.0,277060.0,277060.0,False,42940.0,38820.0,False,,2024,0,0,False,False,no_onet_iwa_links
+51-9199,"Production Workers, All Other",734,,277060.0,277060.0,False,42940.0,38820.0,False,,2024,0,0,False,False,no_onet_iwa_links
 53-1041,Aircraft Cargo Handling Supervisors,743,5.194414793990019e-07,10160.0,10160.0,False,66190.0,63940.0,False,,2024,5,2,True,True,
 53-1042,"First-Line Supervisors of Helpers, Laborers, and Material Movers, Hand",744,0.00022857959175472332,43105.0,,True,,,False,,2024,28,20,True,True,
 53-1043,First-Line Supervisors of Material-Moving Machine and Vehicle Operators,408,0.0001368255731774455,43105.0,,True,,,False,,2024,21,12,True,True,
 53-1044,First-line Supervisors of Passenger Attendants (##),408,0.00012573805471578187,43105.0,,True,,,False,,2024,16,11,True,True,
-53-1049,"First Line Supervisors of Transportation Workers, All Other",408,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+53-1049,"First Line Supervisors of Transportation Workers, All Other",408,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
 53-2011,"Airline Pilots, Copilots, and Flight Engineers",745,0.00017629017461616176,99300.0,99300.0,False,280570.0,226600.0,False,,2024,18,9,True,True,
 53-2012,Commercial Pilots,746,8.342699744621579e-05,51830.0,51830.0,False,142960.0,122670.0,False,,2024,18,8,True,True,
 53-2021,Air Traffic Controllers,747,2.6246144419781343e-05,22400.0,22400.0,False,142740.0,144580.0,False,,2024,15,7,True,True,
@@ -812,13 +812,13 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 53-3052,"Bus Drivers, Transit and Intercity",755,6.65702712868179e-05,148980.0,148980.0,False,58390.0,57440.0,False,,2024,13,8,True,True,
 53-3053,Shuttle Drivers and Chauffeurs (##),754,0.0003319420884747757,229630.0,229630.0,False,39070.0,36670.0,False,,2024,15,10,True,True,
 53-3054,Taxi Drivers,754,1.9437203263458298e-05,17510.0,17510.0,False,39310.0,36220.0,False,,2024,11,7,True,True,
-53-3099,"Motor Vehicle Operators, All Other",756,0.0,50330.0,50330.0,False,40980.0,36260.0,False,,2024,0,0,False,False,no_onet_iwa_links
+53-3099,"Motor Vehicle Operators, All Other",756,,50330.0,50330.0,False,40980.0,36260.0,False,,2024,0,0,False,False,no_onet_iwa_links
 53-4011,Locomotive Engineers,757,2.310462277128482e-05,31990.0,31990.0,False,81540.0,77400.0,False,,2024,10,2,True,True,
 53-4013,"Rail Yard Engineers, Dinkey Operators, and Hostlers",758,1.5072842982902917e-06,3300.0,3300.0,False,60810.0,58030.0,False,,2024,13,4,True,True,
 53-4022,"Railroad Brake, Signal, and Switch Operators and Locomotive Firers (##)",759,6.948345747372089e-06,12460.0,12460.0,False,63170.0,65480.0,False,,2024,16,4,True,True,
 53-4031,Railroad Conductors and Yardmasters,760,4.75577742413475e-05,42710.0,42710.0,False,75490.0,74080.0,False,,2024,12,6,True,True,
 53-4041,Subway and Streetcar Operators,761,7.615287999221003e-06,9200.0,9200.0,False,75620.0,84830.0,False,,2024,10,5,True,True,
-53-4099,"Rail Transportation Workers, All Other",762,0.0,1520.0,1520.0,False,53500.0,49330.0,False,,2024,0,0,False,False,no_onet_iwa_links
+53-4099,"Rail Transportation Workers, All Other",762,,1520.0,1520.0,False,53500.0,49330.0,False,,2024,0,0,False,False,no_onet_iwa_links
 53-5011,Sailors and Marine Oilers,763,1.0851109567430683e-05,31360.0,31360.0,False,55320.0,49610.0,False,,2024,20,6,True,True,
 53-5021,"Captains, Mates, and Pilots of Water Vessels",764,9.691962998676363e-05,35390.0,35390.0,False,97660.0,85540.0,False,,2024,21,11,True,True,
 53-5022,Motorboat Operators,765,6.979441354138465e-07,2380.0,2380.0,False,55370.0,51880.0,False,,2024,10,4,True,True,
@@ -830,10 +830,10 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 53-6041,Traffic Technicians,771,3.279236430870676e-05,7580.0,7580.0,False,61310.0,58480.0,False,,2024,18,11,True,True,
 53-6051,Transportation Inspectors,772,7.240389429035172e-05,23320.0,23320.0,False,86490.0,85750.0,False,,2024,21,11,True,True,
 53-6061,Passenger Attendants,773,3.89841068297561e-05,25340.0,25340.0,False,38480.0,37560.0,False,,2024,7,5,True,True,
-53-6099,"Transportation Workers, All Other",770,0.0,10960.0,10960.0,False,45040.0,39630.0,False,,2024,0,0,False,False,no_onet_iwa_links
+53-6099,"Transportation Workers, All Other",770,,10960.0,10960.0,False,45040.0,39630.0,False,,2024,0,0,False,False,no_onet_iwa_links
 53-7011,Conveyor Operators and Tenders,774,1.338173321777042e-05,26060.0,26060.0,False,44800.0,41230.0,False,,2024,21,6,True,True,
 53-7021,Crane and Tower Operators,775,9.474921008545833e-06,42000.0,42000.0,False,71560.0,66370.0,False,,2024,13,5,True,True,
-53-7031,Dredge Operators,776,0.0,1030.0,1030.0,False,55820.0,48430.0,False,,2024,5,0,True,False,no_released_iwa_links
+53-7031,Dredge Operators,776,,1030.0,1030.0,False,55820.0,48430.0,False,,2024,5,0,True,False,no_released_iwa_links
 53-7041,Hoist and Winch Operators,777,8.836603225452633e-07,2480.0,2480.0,False,64070.0,52310.0,False,,2024,10,2,True,True,
 53-7051,Industrial Truck and Tractor Operators,778,2.995245216383711e-05,805770.0,805770.0,False,47830.0,46390.0,False,,2024,11,2,True,True,
 53-7061,Cleaners of Vehicles and Equipment,779,4.000732128311992e-05,373960.0,373960.0,False,36290.0,35270.0,False,,2024,16,4,True,True,
@@ -846,23 +846,23 @@ soc_2018,title_2018,group_id,mean_us_work_related_messages_iwa_share,oews_tot_em
 53-7073,Wellhead Pumpers,786,1.873151390662907e-06,17350.0,17350.0,False,70070.0,70010.0,False,,2024,12,3,True,True,
 53-7081,Refuse and Recyclable Material Collectors,787,0.00027607228459384945,139180.0,139180.0,False,51210.0,48350.0,False,,2024,14,6,True,True,
 53-7121,"Tank Car, Truck, and Ship Loaders",788,5.075635250210453e-06,10920.0,10920.0,False,60010.0,58070.0,False,,2024,20,5,True,True,
-53-7199,"Material Moving Workers, All Other (##)",578,0.0,25190.0,25190.0,False,46650.0,41690.0,False,,2024,0,0,False,False,no_onet_iwa_links
-55-1011,Air Crew Officers,789,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-1012,Aircraft Launch and Recovery Officers,790,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-1013,Armored Assault Vehicle Officers,791,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-1014,Artillery and Missile Officers,792,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-1015,Command and Control Center Officers,793,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-1016,Infantry Officers,794,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-1017,Special Forces Officers,795,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-1019,"Military Officer Special and Tactical Operations Leaders, All Other",796,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-2011,First-Line Supervisors of Air Crew Members,797,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-2012,First-Line Supervisors of Weapons Specialists/Crew Members,798,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-2013,First-Line Supervisors of All Other Tactical Operations Specialists,799,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-3011,Air Crew Members,800,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-3012,Aircraft Launch and Recovery Specialists,801,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-3013,Armored Assault Vehicle Crew Members,802,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-3014,Artillery and Missile Crew Members,803,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-3015,Command and Control Center Specialists,804,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-3016,Infantry,805,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-3018,Special Forces,806,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
-55-3019,"Military Enlisted Tactical Operations and Air/Weapons Specialists and Crew Members, All Other",807,0.0,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+53-7199,"Material Moving Workers, All Other (##)",578,,25190.0,25190.0,False,46650.0,41690.0,False,,2024,0,0,False,False,no_onet_iwa_links
+55-1011,Air Crew Officers,789,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-1012,Aircraft Launch and Recovery Officers,790,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-1013,Armored Assault Vehicle Officers,791,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-1014,Artillery and Missile Officers,792,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-1015,Command and Control Center Officers,793,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-1016,Infantry Officers,794,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-1017,Special Forces Officers,795,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-1019,"Military Officer Special and Tactical Operations Leaders, All Other",796,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-2011,First-Line Supervisors of Air Crew Members,797,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-2012,First-Line Supervisors of Weapons Specialists/Crew Members,798,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-2013,First-Line Supervisors of All Other Tactical Operations Specialists,799,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-3011,Air Crew Members,800,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-3012,Aircraft Launch and Recovery Specialists,801,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-3013,Armored Assault Vehicle Crew Members,802,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-3014,Artillery and Missile Crew Members,803,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-3015,Command and Control Center Specialists,804,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-3016,Infantry,805,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-3018,Special Forces,806,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links
+55-3019,"Military Enlisted Tactical Operations and Air/Weapons Specialists and Crew Members, All Other",807,,43105.0,,True,,,False,,2024,0,0,False,False,no_onet_iwa_links

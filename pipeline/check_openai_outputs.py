@@ -18,6 +18,8 @@ EXPECTED_USAGE_VARIANTS = {
     "mean_share_per_million_workers",
 }
 EXPECTED_OCCUPATIONS = 867
+EXPECTED_EXPOSURE_OCCUPATIONS = 796
+EXPECTED_WAGE_ANALYSIS_SAMPLE = 780
 EXPECTED_MONTHS = 21
 EXPECTED_FIRST_MONTH = "2024-07-01"
 EXPECTED_LAST_MONTH = "2026-03-01"
@@ -177,7 +179,7 @@ def check_mean_summary() -> dict[str, dict[str, str]]:
         "released_iwa_count",
         "has_onet_iwa_mapping",
         "has_released_iwa_coverage",
-        "zero_fill_reason",
+        "missing_exposure_reason",
     }
     require_columns(path, header, required)
     if FORBIDDEN_MEAN_COLUMN in header:
@@ -192,11 +194,8 @@ def check_mean_summary() -> dict[str, dict[str, str]]:
 
     coverage_counts: Counter[str] = Counter()
     for row in rows:
-        share = parse_float(path, row, EXPECTED_MEAN_COLUMN)
         employment = parse_float(path, row, "oews_tot_emp_imputed")
         year = parse_float(path, row, "oews_year")
-        if not 0 <= share <= 1:
-            raise ValueError(f"{path}: share outside [0, 1] for {row['soc_2018']}")
         if employment <= 0:
             raise ValueError(f"{path}: nonpositive employment for {row['soc_2018']}")
         if year != EXPECTED_OEWS_YEAR:
@@ -213,7 +212,7 @@ def check_mean_summary() -> dict[str, dict[str, str]]:
         if released_count > onet_count:
             raise ValueError(f"{path}: released IWA count exceeds O*NET count")
 
-        reason = row["zero_fill_reason"]
+        reason = row["missing_exposure_reason"]
         if not has_onet:
             expected_reason = "no_onet_iwa_links"
         elif not has_released:
@@ -222,20 +221,35 @@ def check_mean_summary() -> dict[str, dict[str, str]]:
             expected_reason = ""
         if reason != expected_reason:
             raise ValueError(
-                f"{path}: inconsistent zero_fill_reason for {row['soc_2018']}"
+                f"{path}: inconsistent missing_exposure_reason for {row['soc_2018']}"
             )
         category = reason or "released_iwa_coverage"
         coverage_counts[category] += 1
-        if not has_released and share != 0:
+        share_cell = row[EXPECTED_MEAN_COLUMN]
+        if has_released and share_cell == "":
             raise ValueError(
-                f"{path}: conventional no-coverage cell is not zero for "
+                f"{path}: covered occupation has missing exposure for {row['soc_2018']}"
+            )
+        if not has_released and share_cell != "":
+            raise ValueError(
+                f"{path}: unsupported occupation has numeric exposure for "
                 f"{row['soc_2018']}"
             )
+        if has_released:
+            share = parse_float(path, row, EXPECTED_MEAN_COLUMN)
+            if not 0 <= share <= 1:
+                raise ValueError(f"{path}: share outside [0, 1] for {row['soc_2018']}")
 
     if dict(coverage_counts) != EXPECTED_COVERAGE_COUNTS:
         raise ValueError(
             f"{path}: expected coverage counts {EXPECTED_COVERAGE_COUNTS}, "
             f"found {dict(coverage_counts)}"
+        )
+    numeric_exposure_count = sum(row[EXPECTED_MEAN_COLUMN] != "" for row in rows)
+    if numeric_exposure_count != EXPECTED_EXPOSURE_OCCUPATIONS:
+        raise ValueError(
+            f"{path}: expected {EXPECTED_EXPOSURE_OCCUPATIONS} numeric exposures, "
+            f"found {numeric_exposure_count}"
         )
     return {row["soc_2018"]: row for row in rows}
 
@@ -334,7 +348,7 @@ def check_wage_outputs(mean_by_soc: dict[str, dict[str, str]]) -> None:
         "released_iwa_count",
         "has_onet_iwa_mapping",
         "has_released_iwa_coverage",
-        "zero_fill_reason",
+        "missing_exposure_reason",
     }
     require_columns(panel_path, panel_header, required)
     require_measure_counts(panel_path, panel, EXPECTED_OCCUPATIONS)
@@ -350,26 +364,34 @@ def check_wage_outputs(mean_by_soc: dict[str, dict[str, str]]) -> None:
         ("released_iwa_count", "released_iwa_count"),
         ("has_onet_iwa_mapping", "has_onet_iwa_mapping"),
         ("has_released_iwa_coverage", "has_released_iwa_coverage"),
-        ("zero_fill_reason", "zero_fill_reason"),
+        ("missing_exposure_reason", "missing_exposure_reason"),
     )
     for row in panel:
         soc = row["soc_2018"]
         source = mean_by_soc.get(soc)
         if source is None:
             raise ValueError(f"{panel_path}: SOC {soc} is absent from mean summary")
-        usage = parse_float(
-            panel_path, row, "mean_soc_2018_apportioned_share_of_messages"
-        )
-        source_usage = float(source[EXPECTED_MEAN_COLUMN])
-        require_close(panel_path, f"usage for {soc}", usage, source_usage)
-        employment = parse_float(panel_path, row, "oews_tot_emp_imputed")
-        rate = parse_float(panel_path, row, "mean_share_per_million_workers")
-        require_close(
-            panel_path,
-            f"per-million usage for {soc}",
-            rate,
-            usage / employment * 1_000_000,
-        )
+        usage_cell = row["mean_soc_2018_apportioned_share_of_messages"]
+        rate_cell = row["mean_share_per_million_workers"]
+        source_usage_cell = source[EXPECTED_MEAN_COLUMN]
+        if (usage_cell == "") != (source_usage_cell == ""):
+            raise ValueError(f"{panel_path}: exposure missingness differs for {soc}")
+        if (rate_cell == "") != (usage_cell == ""):
+            raise ValueError(f"{panel_path}: per-million missingness differs for {soc}")
+        if usage_cell != "":
+            usage = parse_float(
+                panel_path, row, "mean_soc_2018_apportioned_share_of_messages"
+            )
+            source_usage = float(source_usage_cell)
+            require_close(panel_path, f"usage for {soc}", usage, source_usage)
+            employment = parse_float(panel_path, row, "oews_tot_emp_imputed")
+            rate = parse_float(panel_path, row, "mean_share_per_million_workers")
+            require_close(
+                panel_path,
+                f"per-million usage for {soc}",
+                rate,
+                usage / employment * 1_000_000,
+            )
         for wage_column in ("oews_tot_emp_imputed", "oews_a_mean", "oews_year"):
             compare_optional_float(
                 panel_path,
@@ -402,6 +424,13 @@ def check_wage_outputs(mean_by_soc: dict[str, dict[str, str]]) -> None:
         keys = {(row["openai_measure"], row[variant_column]) for row in rows}
         if len(keys) != len(rows):
             raise ValueError(f"{path}: duplicate measure/variant rows")
+        if filename == "openai_usage_wage_correlations.csv":
+            for row in rows:
+                if int(row["n"]) != EXPECTED_WAGE_ANALYSIS_SAMPLE:
+                    raise ValueError(
+                        f"{path}: expected analysis n={EXPECTED_WAGE_ANALYSIS_SAMPLE}, "
+                        f"found {row['n']}"
+                    )
 
     report_path = WAGE_DIR / "openai_usage_wage_report.md"
     report = report_path.read_text(encoding="utf-8")

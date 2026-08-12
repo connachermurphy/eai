@@ -19,7 +19,7 @@ Long-form SOC 2018 panel, one row per occupation and OpenAI measure.
 | `soc_2018` | Six-digit SOC 2018 occupation code. |
 | `title_2018` | SOC 2018 occupation title. |
 | `group_id` | Connected-component ID of the SOC 2010<->2018 crosswalk graph. |
-| `mean_soc_2018_apportioned_share_of_messages` | Mean employment-apportioned OpenAI message share for the occupation across available months. |
+| `mean_soc_2018_apportioned_share_of_messages` | Mean employment-apportioned OpenAI message share for the occupation across available months; missing when no separately released linked IWA can contribute. |
 | `oews_tot_emp_imputed` | OEWS employment after broad-code adjustment, with missing values filled with the median (from the input summary). |
 | `oews_tot_emp_adjusted` | OEWS employment after the broad-code adjustment, before imputation. |
 | `oews_emp_was_imputed` | True when oews_tot_emp_adjusted is missing, so oews_tot_emp_imputed holds the median-employment fill value. |
@@ -32,7 +32,7 @@ Long-form SOC 2018 panel, one row per occupation and OpenAI measure.
 | `released_iwa_count` | Number of linked IWA labels released separately by OpenAI. |
 | `has_onet_iwa_mapping` | True when the occupation has at least one O*NET IWA link. |
 | `has_released_iwa_coverage` | True when a linked IWA appears separately in the OpenAI release. |
-| `zero_fill_reason` | Coverage reason for a conventional full-universe zero: no_onet_iwa_links, no_released_iwa_links, or blank when released-label coverage exists. |
+| `missing_exposure_reason` | Why exposure is missing: no_onet_iwa_links, no_released_iwa_links, or blank when released-label coverage exists. |
 | `mean_share_per_million_workers` | mean_soc_2018_apportioned_share_of_messages divided by oews_tot_emp_imputed, times 1,000,000 (usage share per million workers). |
 | `mean_soc_2018_apportioned_share_of_messages_winsorized` | mean_soc_2018_apportioned_share_of_messages winsorized at the 0.01/0.99 quantiles within each OpenAI measure. |
 | `mean_share_per_million_workers_winsorized` | mean_share_per_million_workers winsorized at the 0.01/0.99 quantiles within each OpenAI measure. |

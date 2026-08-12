@@ -83,6 +83,7 @@ freshness checks:
 
 ```bash
 uv run python pipeline/check_openai_outputs.py
+uv run python -m unittest discover -s tests
 ```
 
 ## Codebooks
@@ -220,10 +221,11 @@ not committed; rebuild them with `uv run python pipeline/build_iwa_onet_mapping.
   exposure outputs are produced.
 - The OpenAI `Other IWA` privacy bucket is not allocated to occupations because
   it does not identify a specific O*NET IWA.
-- Full-universe output rows with no separately released IWA support are kept at
-  zero for compatibility, but `has_onet_iwa_mapping`,
-  `has_released_iwa_coverage`, and `zero_fill_reason` distinguish these
-  conventional fills from observations with released-label coverage.
+- Full-universe output rows with no separately released IWA support retain
+  occupation metadata but have missing exposure. `has_onet_iwa_mapping`,
+  `has_released_iwa_coverage`, and `missing_exposure_reason` explain whether
+  the gap is the O*NET mapping or OpenAI's released-label coverage. Numeric
+  zero is reserved for occupations with released-IWA coverage.
 - Missing OEWS employment is imputed with the median across occupations before
   employment weighting; imputed rows are flagged with `oews_emp_was_imputed`.
 - Scale caveat: `_pc` columns in the AEI occupation panels are per worker,

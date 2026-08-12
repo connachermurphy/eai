@@ -8,9 +8,9 @@ employment-weighted and unweighted Pearson/Spearman correlations.
 
 ## Coverage
 
-| openai_measure | occupations | occupations_with_wage |
-| --- | --- | --- |
-| Work-related U.S. messages | 867 | 829 |
+| openai_measure | occupations | occupations_with_exposure | occupations_with_wage | analysis_sample |
+| --- | --- | --- | --- | --- |
+| Work-related U.S. messages | 867 | 796 | 829 | 780 |
 
 ### IWA mapping and released-label coverage
 
@@ -24,8 +24,8 @@ employment-weighted and unweighted Pearson/Spearman correlations.
 
 | measure | usage | n | weighted_pearson | weighted_spearman | pearson | spearman |
 | --- | --- | --- | --- | --- | --- | --- |
-| Work-related U.S. messages | Mean apportioned share | 829 | 0.122 | 0.195 | 0.067 | 0.252 |
-| Work-related U.S. messages | Mean apportioned share per million workers | 829 | 0.276 | 0.514 | 0.129 | 0.441 |
+| Work-related U.S. messages | Mean apportioned share | 780 | 0.119 | 0.202 | 0.065 | 0.244 |
+| Work-related U.S. messages | Mean apportioned share per million workers | 780 | 0.276 | 0.527 | 0.128 | 0.455 |
 
 ## Outputs
 
@@ -44,8 +44,8 @@ employment-weighted and unweighted Pearson/Spearman correlations.
 - Correlations use p1/p99 winsorized usage values within each OpenAI measure
   and usage variant.
 - Weighted correlations use `oews_tot_emp_imputed` as weights.
-- The full 867-occupation universe is retained. A zero with
-  `zero_fill_reason=no_onet_iwa_links` means the occupation has no O*NET IWA
+- The full 867-occupation universe is retained. Missing exposure with
+  `missing_exposure_reason=no_onet_iwa_links` means the occupation has no O*NET IWA
   mapping; `no_released_iwa_links` means it has IWA mappings but none appears
-  separately in the OpenAI release. Those are coverage conventions, not
-  observations of zero ChatGPT use.
+  separately in the OpenAI release. Exposure is missing in both cases; numeric
+  zero is reserved for occupations with released-IWA coverage.

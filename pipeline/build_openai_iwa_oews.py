@@ -653,7 +653,7 @@ def add_iwa_coverage_fields(
     linked: pd.DataFrame,
     openai: pd.DataFrame,
 ) -> pd.DataFrame:
-    """Distinguish occupation mapping coverage from the zero-fill convention."""
+    """Distinguish estimable released-IWA exposure from mapping noncoverage."""
     all_counts = linked.groupby("soc_2018")["iwa_id"].nunique()
     released_iwas = set(openai["iwa_id"]) & set(linked["iwa_id"])
     released_counts = (
@@ -671,7 +671,7 @@ def add_iwa_coverage_fields(
     )
     universe["has_onet_iwa_mapping"] = universe["onet_iwa_count"] > 0
     universe["has_released_iwa_coverage"] = universe["released_iwa_count"] > 0
-    universe["zero_fill_reason"] = np.select(
+    universe["missing_exposure_reason"] = np.select(
         [
             ~universe["has_onet_iwa_mapping"],
             ~universe["has_released_iwa_coverage"],
@@ -740,12 +740,27 @@ def build_apportioned_panel(
         how="left",
         validate="1:1",
     )
-    summary["soc_2018_apportioned_share_of_messages"] = summary[
-        "soc_2018_apportioned_share_of_messages"
-    ].fillna(0)
     summary["iwa_count_contributing"] = (
         summary["iwa_count_contributing"].fillna(0).astype(int)
     )
+    usage_missing = summary["soc_2018_apportioned_share_of_messages"].isna()
+    invalid_supported = usage_missing & summary["has_released_iwa_coverage"]
+    invalid_unsupported = ~usage_missing & ~summary["has_released_iwa_coverage"]
+    if invalid_supported.any() or invalid_unsupported.any():
+        invalid = summary.loc[
+            invalid_supported | invalid_unsupported,
+            [
+                "openai_measure",
+                "month",
+                "soc_2018",
+                "has_released_iwa_coverage",
+                "soc_2018_apportioned_share_of_messages",
+            ],
+        ]
+        raise ValueError(
+            "Released-IWA coverage and exposure missingness disagree:\n"
+            f"{invalid.head(10).to_string(index=False)}"
+        )
     summary = summary.sort_values(["openai_measure", "month", "soc_2018"]).reset_index(
         drop=True
     )
@@ -770,7 +785,7 @@ def build_apportioned_panel(
             "released_iwa_count",
             "has_onet_iwa_mapping",
             "has_released_iwa_coverage",
-            "zero_fill_reason",
+            "missing_exposure_reason",
         ]
     ]
 
@@ -884,7 +899,7 @@ def build_mean_summary(summary: pd.DataFrame) -> pd.DataFrame:
             released_iwa_count=("released_iwa_count", "first"),
             has_onet_iwa_mapping=("has_onet_iwa_mapping", "first"),
             has_released_iwa_coverage=("has_released_iwa_coverage", "first"),
-            zero_fill_reason=("zero_fill_reason", "first"),
+            missing_exposure_reason=("missing_exposure_reason", "first"),
         )
         .reset_index(drop=True)
     )
@@ -907,7 +922,7 @@ def build_mean_summary(summary: pd.DataFrame) -> pd.DataFrame:
             "released_iwa_count",
             "has_onet_iwa_mapping",
             "has_released_iwa_coverage",
-            "zero_fill_reason",
+            "missing_exposure_reason",
         ]
     ].sort_values("soc_2018")
 
@@ -1008,38 +1023,34 @@ def build_apportionment_sensitivity(
             how="left",
             validate="1:1",
         )
+        comparison.loc[
+            ~comparison["has_released_iwa_coverage"],
+            "diagnostic_mean_share",
+        ] = np.nan
         comparison["abs_difference"] = (
             comparison["employment_mean_share"] - comparison["diagnostic_mean_share"]
         ).abs()
         for measure, measure_sub in comparison.groupby("openai_measure"):
-            samples = {
-                "full_soc_2018_universe": measure_sub,
-                "released_iwa_coverage_only": measure_sub[
-                    measure_sub["has_released_iwa_coverage"]
-                ],
-            }
-            for coverage_sample, sub in samples.items():
-                rows.append(
-                    {
-                        "openai_measure": measure,
-                        "coverage_sample": coverage_sample,
-                        "diagnostic_apportionment": diagnostic[
-                            "diagnostic_apportionment"
-                        ],
-                        "weight_basis": diagnostic["weight_basis"],
-                        "n_occupations": len(sub),
-                        "pearson_vs_employment": sub["employment_mean_share"].corr(
-                            sub["diagnostic_mean_share"],
-                            method="pearson",
-                        ),
-                        "spearman_vs_employment": sub["employment_mean_share"].corr(
-                            sub["diagnostic_mean_share"],
-                            method="spearman",
-                        ),
-                        "mean_abs_difference": sub["abs_difference"].mean(),
-                        "max_abs_difference": sub["abs_difference"].max(),
-                    }
-                )
+            sub = measure_sub[measure_sub["has_released_iwa_coverage"]]
+            rows.append(
+                {
+                    "openai_measure": measure,
+                    "coverage_sample": "released_iwa_coverage",
+                    "diagnostic_apportionment": diagnostic["diagnostic_apportionment"],
+                    "weight_basis": diagnostic["weight_basis"],
+                    "n_occupations": len(sub),
+                    "pearson_vs_employment": sub["employment_mean_share"].corr(
+                        sub["diagnostic_mean_share"],
+                        method="pearson",
+                    ),
+                    "spearman_vs_employment": sub["employment_mean_share"].corr(
+                        sub["diagnostic_mean_share"],
+                        method="spearman",
+                    ),
+                    "mean_abs_difference": sub["abs_difference"].mean(),
+                    "max_abs_difference": sub["abs_difference"].max(),
+                }
+            )
 
     return pd.DataFrame(rows).sort_values(
         ["openai_measure", "coverage_sample", "diagnostic_apportionment"]
@@ -1161,15 +1172,18 @@ def write_report(
         [
             {
                 "usage_column": column,
+                "missing_occupation_count": int(mean_summary[column].isna().sum()),
                 "zero_occupation_count": int((mean_summary[column] == 0).sum()),
-                "nonzero_occupation_count": int((mean_summary[column] != 0).sum()),
+                "nonzero_occupation_count": int(
+                    (mean_summary[column].notna() & mean_summary[column].ne(0)).sum()
+                ),
             }
             for column in MEAN_SUMMARY_MEASURE_COLUMNS.values()
         ]
     )
-    coverage_convention_summary = (
+    exposure_coverage_summary = (
         mean_summary.assign(
-            coverage_category=lambda df: df["zero_fill_reason"].replace(
+            coverage_category=lambda df: df["missing_exposure_reason"].replace(
                 "", "released_iwa_coverage"
             )
         )
@@ -1211,7 +1225,7 @@ def write_report(
 5. For each OpenAI measure/month/IWA, allocate only by employment: `soc_2018_apportioned_share_of_messages = openai_iwa_share_of_messages * employment_weight_within_iwa`.
 6. Average the monthly SOC 2018 apportioned shares across all available months to produce the mean summary.
 
-No alternate exposure outputs are implemented. The link count columns remain in the static link and panel outputs as diagnostics for later methodological changes. The full SOC universe remains zero-filled for continuity with the existing output convention, but the coverage fields distinguish those conventional zeroes from occupations connected to released IWA labels.
+No alternate exposure outputs are implemented. The link count columns remain in the static link and panel outputs as diagnostics for later methodological changes. The full SOC universe is retained, but exposure is missing when an occupation has no separately released linked IWA. Numeric zero is reserved for covered occupations whose released mapped IWAs contribute zero.
 
 ## Outputs
 
@@ -1314,11 +1328,10 @@ The exposure outputs use employment apportionment only. As a diagnostic, the tab
 below compares the resulting occupation-level mean shares with equal allocation
 and three link-count-based ways of distributing IWA shares across linked
 occupations. These diagnostic allocations are not saved as exposure outputs.
-Results are shown both for the full 867-occupation universe and for the 796
-occupations linked to an IWA label released by OpenAI. The full-universe results
-include 71 common conventional zeroes, which can mechanically increase rank
-agreement. Pearson correlations and maximum absolute differences show that the
-level of the occupation exposure measure remains meaningfully sensitive to the
+Results use the 796 occupations linked to an IWA label released by OpenAI; the
+remaining 71 occupations have missing exposure and are not part of a correlation
+sample. Pearson correlations and maximum absolute differences show that the level
+of the occupation exposure measure remains meaningfully sensitive to the
 apportionment assumption.
 
 {
@@ -1337,11 +1350,11 @@ apportionment assumption.
         )
     }
 
-### Coverage And Zero-Fill Convention
+### Exposure Coverage And Missingness
 
 {
         markdown_table(
-            coverage_convention_summary,
+            exposure_coverage_summary,
             ["coverage_category", "occupations", "occupations_with_wage"],
         )
     }
@@ -1349,17 +1362,23 @@ apportionment assumption.
 `no_onet_iwa_links` means the SOC occupation has no link to any IWA in the
 O*NET 30.2 task-DWA-IWA mapping. `no_released_iwa_links` means it has O*NET IWA
 links, but none of those labels appears separately in the OpenAI release (rare
-labels are grouped into `Other IWA`). The resulting zero is a full-universe
-fill convention, not evidence that ChatGPT usage for the occupation was
-observed to be zero. `released_iwa_coverage` identifies occupations for which
-at least one separately released IWA can contribute.
+labels are grouped into `Other IWA`). Exposure is missing for both categories,
+because occupation-level usage is not estimable from the separately released
+labels. `released_iwa_coverage` identifies occupations for which at least one
+separately released IWA can contribute; only those occupations can have a
+numeric exposure, including a genuine zero.
 
-### Zero Usage In Mean Summary
+### Missing And Zero Usage In Mean Summary
 
 {
         markdown_table(
             zero_usage_summary,
-            ["usage_column", "zero_occupation_count", "nonzero_occupation_count"],
+            [
+                "usage_column",
+                "missing_occupation_count",
+                "zero_occupation_count",
+                "nonzero_occupation_count",
+            ],
         )
     }
 
@@ -1546,11 +1565,10 @@ IWA_COVERAGE_COLS = [
         "release and can contribute measured usage.",
     ),
     (
-        "zero_fill_reason",
-        "Why the full-universe exposure is conventionally filled with zero: "
-        "no_onet_iwa_links, no_released_iwa_links, or blank when a released "
-        "IWA can contribute. These flags describe estimability, not observed "
-        "zero message use.",
+        "missing_exposure_reason",
+        "Why occupation exposure is missing: no_onet_iwa_links, "
+        "no_released_iwa_links, or blank when a released IWA can contribute. "
+        "Numeric zero is reserved for occupations with released-IWA coverage.",
     ),
 ]
 
@@ -1711,7 +1729,7 @@ def write_output_codebook(output_dir: Path, oews_year: int) -> None:
                 "description": (
                     "SOC 2018 by month panel: apportioned OpenAI shares "
                     "summed across IWAs, on the full SOC 2018 universe "
-                    "(zero-filled when no released IWA contributes, with "
+                    "(missing when no released IWA can contribute, with "
                     "coverage fields identifying why)."
                 ),
                 "columns": OPENAI_MEASURE_COLS[:2]
@@ -1720,10 +1738,9 @@ def write_output_codebook(output_dir: Path, oews_year: int) -> None:
                     (
                         "soc_2018_apportioned_share_of_messages",
                         "Sum of the occupation's apportioned IWA shares for "
-                        "the measure-month. Zero can be measured from released "
-                        "IWAs or inserted by the full-universe convention; use "
-                        "has_released_iwa_coverage and zero_fill_reason to "
-                        "distinguish the cases.",
+                        "the measure-month. Missing means the occupation has no "
+                        "separately released linked IWA; numeric zero is "
+                        "reserved for occupations with released-IWA coverage.",
                     ),
                     (
                         "iwa_count_contributing",
@@ -1746,7 +1763,8 @@ def write_output_codebook(output_dir: Path, oews_year: int) -> None:
                         "mean_us_work_related_messages_iwa_share",
                         "Mean of soc_2018_apportioned_share_of_messages "
                         "across months for the work-related-U.S.-messages "
-                        "measure.",
+                        "measure; missing when no separately released linked "
+                        "IWA can contribute.",
                     ),
                 ]
                 + PANEL_OEWS_COLS
