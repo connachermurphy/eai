@@ -141,7 +141,7 @@ def load_onet_occupation_tasks() -> pd.DataFrame:
         task_ids.notna()
         & np.isfinite(task_ids)
         & task_ids.gt(0)
-        & np.isclose(task_ids, task_ids.round())
+        & task_ids.eq(task_ids.round())
     )
     if not valid_task_ids.all():
         invalid_task_ids = tasks.loc[~valid_task_ids, "Task ID"].tolist()
