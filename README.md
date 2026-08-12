@@ -105,10 +105,16 @@ the generated files in `output/`:
 - `distribution/occupations_econevals.csv`
 - `distribution/occupations_eloundou_et_al.csv`
 - `distribution/occupations_aei_auto_aug_2025_03_27.csv`
+- `distribution/occupations_openai.csv`: work-related U.S. OpenAI Signals IWA
+  exposure by SOC 2018 occupation, with released-IWA coverage and
+  missing-exposure fields.
 
-After regenerating outputs, run `uv run python pipeline/sync_distribution.py`
-to refresh them, or `uv run python pipeline/sync_distribution.py --check` to
-verify they are current.
+After regenerating all source outputs, run
+`uv run python pipeline/sync_distribution.py` to refresh the distribution set,
+or `uv run python pipeline/sync_distribution.py --check` to verify it. Some
+older generated sources are absent from a clean checkout; there, verify the
+committed OpenAI source/copy pair with
+`uv run python pipeline/sync_distribution.py --check --only occupations_openai.csv`.
 
 ### Occupational Characteristics (`output/`, see `output/codebook.md`)
 

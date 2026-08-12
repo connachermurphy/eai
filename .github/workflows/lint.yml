@@ -29,3 +29,8 @@ jobs:
 
       - name: Run OpenAI validation regression tests
         run: uv run python -m unittest discover -s tests
+
+      - name: Check distribution files
+        run: >-
+          uv run --no-project python pipeline/sync_distribution.py
+          --check --only occupations_openai.csv

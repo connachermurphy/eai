@@ -422,6 +422,10 @@ exposure measure remains meaningfully affected by the allocation rule.
   work-related summary, 18,207 rows.
 - `output/openai_iwa_oews/openai_soc2018_mean_summary.csv`: SOC 2018 mean
   summary, 867 rows.
+- `distribution/occupations_openai.csv`: committed clean-checkout copy of the
+  SOC 2018 mean summary for distribution. It retains the work-related-only
+  measure, all 867 occupations, and the 796-covered/71-missing exposure
+  contract.
 - `output/openai_iwa_oews/openai_iwa_unmatched.csv`: currently the unallocated
   `Other IWA` rows.
 - `output/openai_iwa_oews/openai_iwa_oews_month_checks.csv`: month-level source,
@@ -552,10 +556,13 @@ from a clean checkout without running Python. User-facing occupation CSVs are
 committed under `distribution/` and
 synced from the generated `output/` files with
 `uv run python pipeline/sync_distribution.py`. Run
-`uv run python pipeline/sync_distribution.py --check` to verify the distribution
-copies are current. Large regenerable tables (the multi-megabyte IWA
-mapping link/audit CSVs) are not committed; rebuild them with the commands
-above.
+`uv run python pipeline/sync_distribution.py --check` after regenerating all
+source outputs to verify the full distribution set. Some older generated
+sources are absent from a clean checkout; there, verify the committed OpenAI
+source/copy pair with
+`uv run python pipeline/sync_distribution.py --check --only occupations_openai.csv`.
+Large regenerable tables (the multi-megabyte IWA mapping link/audit CSVs) are
+not committed; rebuild them with the commands above.
 
 The downloaded `input/econevals_occ_scores.xlsx` workbook is ignored and can be
 recreated with `pipeline/download_econevals.py`. The user-facing
