@@ -22,6 +22,10 @@ onet/iwa_mapping/iwa_occupation_links.csv
 
 # Wage analysis outputs
 !net_automation_wages/**
+!openai_iwa_wages/**
 
-# OpenAI occupation-level mean summary
+# Small OpenAI IWA/OEWS review artifacts. Large link/month panels remain ignored.
 !openai_iwa_oews/openai_soc2018_mean_summary.csv
+!openai_iwa_oews/openai_iwa_unmatched.csv
+!openai_iwa_oews/openai_iwa_oews_month_checks.csv
+!openai_iwa_oews/iwa_openai_oews_report.md

@@ -74,6 +74,13 @@ uv run analysis/openai_iwa_wages.py
 uv run analysis/cross_release_correlation.py
 ```
 
+Verify that the committed OpenAI review artifacts contain both Signals series
+and pass their coverage and allocation checks:
+
+```bash
+uv run python pipeline/check_openai_outputs.py
+```
+
 ## Codebooks
 
 Every output directory contains a `codebook.md` documenting the variables in
@@ -148,11 +155,12 @@ verify they are current.
   all-message and work-related OpenAI IWA shares across all available months
   (committed).
 - `openai_iwa_unmatched.csv`: unallocated OpenAI IWA rows, currently the
-  `Other IWA` privacy bucket.
+  `Other IWA` privacy bucket (committed review artifact).
 - `openai_iwa_oews_month_checks.csv` and `openai_iwa_oews_weight_checks.csv`:
-  allocation validation tables.
-- `iwa_openai_oews_report.md`: source coverage, allocation checks, zero-usage
-  counts, and apportionment-sensitivity diagnostics.
+  allocation validation tables. The compact month checks are committed; the
+  larger IWA-level weight checks remain regenerable.
+- `iwa_openai_oews_report.md`: committed source coverage, allocation checks,
+  zero-usage counts, and apportionment-sensitivity diagnostics.
 
 ### Wage And Cross-Release Analyses
 
@@ -160,7 +168,7 @@ verify they are current.
   `occupation_net_automation_usage.csv`, `net_automation_wage_correlations.csv`,
   and `figures/` — wage correlations and figures for AEI net automation usage
   using the 2024 OEWS panel.
-- `output/openai_iwa_wages/` (see its `codebook.md`):
+- `output/openai_iwa_wages/` (committed, see its `codebook.md`):
   `openai_usage_wage_analysis_panel.csv`, `openai_usage_wage_correlations.csv`,
   `winsor_bounds.csv`, `openai_usage_wage_report.md`, and `figures/` — wage
   correlations and figures for OpenAI IWA occupation usage, including both raw
@@ -176,9 +184,10 @@ verify they are current.
 
 Generated outputs are ignored by default; `output/.gitignore` allowlists a
 small set of committed review artifacts (crosswalk tables, small IWA-mapping
-outputs, wage-analysis outputs, the OpenAI mean summary, and every
-`codebook.md`) so they are available from a clean checkout without running
-Python. User-facing occupation CSVs are committed under `distribution/` and
+outputs, wage-analysis outputs, the OpenAI mean summary and compact allocation
+audits, and every `codebook.md`) so they are available from a clean checkout
+without running Python. User-facing occupation CSVs are committed under
+`distribution/` and
 synced from `output/` with `uv run python pipeline/sync_distribution.py`. Large
 regenerable tables — the multi-megabyte IWA mapping link and audit CSVs — are
 not committed; rebuild them with `uv run python pipeline/build_iwa_onet_mapping.py`.
