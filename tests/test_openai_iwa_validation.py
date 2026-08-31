@@ -11,9 +11,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from analysis.openai_iwa_wages import reshape_wide_panel
+from analysis.openai_iwa_wages import (
+    PER_MILLION_WORKERS_COL,
+    PER_WORKER_COL,
+    USAGE_COL,
+    add_usage_columns,
+    reshape_wide_panel,
+)
 from pipeline.build_openai_iwa_oews import (
     OPENAI_IWA_FILES,
+    build_mean_summary,
     load_openai_iwa_files,
     validate_pinned_file,
 )
@@ -146,6 +153,7 @@ def wage_input_rows() -> pd.DataFrame:
                 **common,
                 "soc_2018": "11-1111",
                 "mean_us_work_related_messages_iwa_share": 0.0,
+                "mean_us_work_related_messages_iwa_share_pc": 0.0,
                 "onet_iwa_count": 1,
                 "released_iwa_count": 1,
                 "has_onet_iwa_mapping": True,
@@ -156,6 +164,7 @@ def wage_input_rows() -> pd.DataFrame:
                 **common,
                 "soc_2018": "11-1112",
                 "mean_us_work_related_messages_iwa_share": np.nan,
+                "mean_us_work_related_messages_iwa_share_pc": np.nan,
                 "onet_iwa_count": 0,
                 "released_iwa_count": 0,
                 "has_onet_iwa_mapping": False,
@@ -173,12 +182,12 @@ class ExposureMissingnessTests(unittest.TestCase):
         """Reshaping does not conflate a genuine zero with non-estimability."""
         panel = reshape_wide_panel(wage_input_rows()).set_index("soc_2018")
         self.assertEqual(
-            panel.loc["11-1111", "mean_soc_2018_apportioned_share_of_messages"],
+            panel.loc["11-1111", USAGE_COL],
             0.0,
         )
-        self.assertTrue(
-            pd.isna(panel.loc["11-1112", "mean_soc_2018_apportioned_share_of_messages"])
-        )
+        self.assertEqual(panel.loc["11-1111", PER_WORKER_COL], 0.0)
+        self.assertTrue(pd.isna(panel.loc["11-1112", USAGE_COL]))
+        self.assertTrue(pd.isna(panel.loc["11-1112", PER_WORKER_COL]))
 
     def test_reshape_rejects_coverage_missingness_disagreement(self) -> None:
         """A numeric unsupported exposure fails before wage analysis."""
@@ -186,6 +195,77 @@ class ExposureMissingnessTests(unittest.TestCase):
         invalid.loc[1, "mean_us_work_related_messages_iwa_share"] = 0.0
         with self.assertRaises(ValueError):
             reshape_wide_panel(invalid)
+
+    def test_reshape_rejects_inconsistent_per_worker_usage(self) -> None:
+        """The canonical `_pc` value must equal raw share divided by employment."""
+        invalid = wage_input_rows()
+        invalid.loc[0, "mean_us_work_related_messages_iwa_share_pc"] = 0.1
+        with self.assertRaisesRegex(ValueError, "Per-worker usage differs"):
+            reshape_wide_panel(invalid)
+
+    def test_per_million_usage_rescales_canonical_per_worker_usage(self) -> None:
+        """The wage rate is derived from `_pc`, not independently recomputed."""
+        panel = pd.DataFrame(
+            {
+                "openai_measure": ["us_work_related_messages_iwa_share"],
+                USAGE_COL: [0.5],
+                PER_WORKER_COL: [0.0002],
+            }
+        )
+        result, _ = add_usage_columns(panel, 0.01, 0.99)
+        self.assertEqual(result.loc[0, PER_MILLION_WORKERS_COL], 200.0)
+
+
+class MeanSummaryPerCapitaTests(unittest.TestCase):
+    """Exercise canonical per-worker measure construction."""
+
+    def test_build_mean_summary_adds_pc_and_recodes_zero_employment(self) -> None:
+        """Mean shares are divided by employment with zero denominators missing."""
+        common = {
+            "openai_measure": "us_work_related_messages_iwa_share",
+            "month": "2026-01-01",
+            "title_2018": "Test occupation",
+            "group_id": 1,
+            "oews_emp_was_imputed": False,
+            "oews_a_mean": 50_000.0,
+            "oews_a_median": 45_000.0,
+            "oews_broad_match": False,
+            "oews_soc_2018_broad": np.nan,
+            "oews_year": 2024,
+            "onet_iwa_count": 1,
+            "released_iwa_count": 1,
+            "has_onet_iwa_mapping": True,
+            "has_released_iwa_coverage": True,
+            "missing_exposure_reason": "",
+        }
+        summary = pd.DataFrame(
+            [
+                {
+                    **common,
+                    "soc_2018": "11-1111",
+                    "soc_2018_apportioned_share_of_messages": 0.2,
+                    "oews_tot_emp_imputed": 100.0,
+                    "oews_tot_emp_adjusted": 100.0,
+                },
+                {
+                    **common,
+                    "soc_2018": "11-1112",
+                    "soc_2018_apportioned_share_of_messages": 0.1,
+                    "oews_tot_emp_imputed": 0.0,
+                    "oews_tot_emp_adjusted": 0.0,
+                },
+            ]
+        )
+
+        result = build_mean_summary(summary).set_index("soc_2018")
+
+        self.assertEqual(
+            result.loc["11-1111", "mean_us_work_related_messages_iwa_share_pc"],
+            0.002,
+        )
+        self.assertTrue(
+            pd.isna(result.loc["11-1112", "mean_us_work_related_messages_iwa_share_pc"])
+        )
 
 
 if __name__ == "__main__":

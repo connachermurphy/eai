@@ -106,8 +106,8 @@ the generated files in `output/`:
 - `distribution/occupations_eloundou_et_al.csv`
 - `distribution/occupations_aei_auto_aug_2025_03_27.csv`
 - `distribution/occupations_openai.csv`: work-related U.S. OpenAI Signals IWA
-  exposure by SOC 2018 occupation, with released-IWA coverage and
-  missing-exposure fields.
+  exposure by SOC 2018 occupation, including raw and per-worker (`_pc`)
+  measures, released-IWA coverage, and missing-exposure fields.
 
 After regenerating all source outputs, run
 `uv run python pipeline/sync_distribution.py` to refresh the distribution set,
@@ -163,8 +163,8 @@ committed OpenAI source/copy pair with
 - `openai_soc2018_month_summary.csv`: SOC 2018 by month panel with
   employment-apportioned OpenAI IWA shares.
 - `openai_soc2018_mean_summary.csv`: one row per SOC 2018 occupation, with mean
-  work-related OpenAI IWA shares across all available months and explicit IWA
-  mapping/released-label coverage flags (committed).
+  work-related OpenAI IWA shares across all available months, per-worker `_pc`
+  values, and explicit IWA mapping/released-label coverage flags (committed).
 - `openai_iwa_unmatched.csv`: unallocated OpenAI IWA rows, currently the
   `Other IWA` privacy bucket (committed review artifact).
 - `openai_iwa_oews_month_checks.csv` and `openai_iwa_oews_weight_checks.csv`:
@@ -235,8 +235,9 @@ not committed; rebuild them with `uv run python pipeline/build_iwa_onet_mapping.
 - Missing OEWS employment is imputed with the median across occupations before
   employment weighting; imputed rows are flagged with `oews_emp_was_imputed`.
 - Scale caveat: `_pc` columns in the AEI occupation panels are per worker,
-  while the OpenAI wage analysis reports `mean_share_per_million_workers` per
-  million workers.
+  as is `mean_us_work_related_messages_iwa_share_pc` in the OpenAI occupation
+  panel. The OpenAI wage analysis rescales that value to
+  `mean_share_per_million_workers` for readability.
 
 More detail is in `docs/eai.md`.
 
