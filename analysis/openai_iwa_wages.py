@@ -24,6 +24,7 @@ apply_theme()
 DEFAULT_PANEL = Path("output") / "openai_iwa_oews" / "openai_soc2018_mean_summary.csv"
 DEFAULT_OUT = Path("output") / "openai_iwa_wages"
 USAGE_COL = "mean_soc_2018_apportioned_share_of_messages"
+PER_WORKER_COL = f"{USAGE_COL}_pc"
 WAGE_COL = "oews_a_mean"
 EMP_COL = "oews_tot_emp_imputed"
 PER_MILLION_WORKERS_COL = "mean_share_per_million_workers"
@@ -41,6 +42,9 @@ MEASURE_LABELS = {
 
 MEASURE_COLUMNS = {
     "us_work_related_messages_iwa_share": "mean_us_work_related_messages_iwa_share",
+}
+MEASURE_PER_WORKER_COLUMNS = {
+    measure: f"{column}_pc" for measure, column in MEASURE_COLUMNS.items()
 }
 
 USAGE_VARIANTS = {
@@ -91,7 +95,11 @@ def parse_args() -> argparse.Namespace:
 
 def reshape_wide_panel(df: pd.DataFrame) -> pd.DataFrame:
     """Reshape the wide mean summary to long form for analysis."""
-    missing = [col for col in MEASURE_COLUMNS.values() if col not in df.columns]
+    expected_usage_columns = [
+        *MEASURE_COLUMNS.values(),
+        *MEASURE_PER_WORKER_COLUMNS.values(),
+    ]
+    missing = [col for col in expected_usage_columns if col not in df.columns]
     if missing:
         raise ValueError(f"Input panel is missing expected usage columns: {missing}")
 
@@ -118,6 +126,7 @@ def reshape_wide_panel(df: pd.DataFrame) -> pd.DataFrame:
         sub = df[id_cols].copy()
         sub["openai_measure"] = measure
         sub[USAGE_COL] = df[column]
+        sub[PER_WORKER_COL] = df[MEASURE_PER_WORKER_COLUMNS[measure]]
         rows.append(sub)
     panel = pd.concat(rows, ignore_index=True)
     usage_missing = panel[USAGE_COL].isna()
@@ -130,6 +139,29 @@ def reshape_wide_panel(df: pd.DataFrame) -> pd.DataFrame:
             "must agree; invalid rows: "
             f"{panel.loc[invalid, 'soc_2018'].head(10).tolist()}"
         )
+
+    employment = panel[EMP_COL]
+    if employment.lt(0).any():
+        raise ValueError("Input panel contains negative imputed employment")
+    expected_pc_missing = usage_missing | employment.isna() | employment.eq(0)
+    pc_missing = panel[PER_WORKER_COL].isna()
+    if pc_missing.ne(expected_pc_missing).any():
+        raise ValueError(
+            "Per-worker usage must be missing exactly when exposure is missing "
+            "or imputed employment is zero or missing"
+        )
+    comparable = ~expected_pc_missing
+    expected_pc = panel.loc[comparable, USAGE_COL] / employment.loc[comparable]
+    if not np.allclose(
+        panel.loc[comparable, PER_WORKER_COL],
+        expected_pc,
+        rtol=1e-12,
+        atol=1e-15,
+    ):
+        raise ValueError(
+            "Per-worker usage differs from apportioned share divided by "
+            "imputed employment"
+        )
     return panel[
         [
             "openai_measure",
@@ -137,6 +169,7 @@ def reshape_wide_panel(df: pd.DataFrame) -> pd.DataFrame:
             "title_2018",
             "group_id",
             USAGE_COL,
+            PER_WORKER_COL,
             "oews_tot_emp_imputed",
             "oews_tot_emp_adjusted",
             "oews_emp_was_imputed",
@@ -188,14 +221,7 @@ def add_usage_columns(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Add employment-normalized usage and winsorized analysis columns."""
     df = df.copy()
-    emp_for_rate = df[EMP_COL].replace(0, np.nan)
-    n_zero_emp = int((df[EMP_COL] == 0).sum())
-    if n_zero_emp:
-        log.info(
-            "Per-worker usage: %d occupations with zero employment recoded to NA",
-            n_zero_emp,
-        )
-    df[PER_MILLION_WORKERS_COL] = df[USAGE_COL] / emp_for_rate * 1_000_000
+    df[PER_MILLION_WORKERS_COL] = df[PER_WORKER_COL] * 1_000_000
 
     rows = []
     for measure, sub in df.groupby("openai_measure"):
@@ -598,8 +624,9 @@ employment-weighted and unweighted Pearson/Spearman correlations.
 
 - `Mean apportioned share` is the monthly IWA-to-SOC 2018 usage share averaged
   across all available months.
-- `Mean apportioned share per million workers` divides that share by imputed
-  OEWS employment and multiplies by one million.
+- `Mean apportioned share per million workers` multiplies the canonical
+  per-worker `_pc` field by one million. The input validation also requires
+  `_pc` to equal mean apportioned share divided by imputed OEWS employment.
 - Correlations use p1/p99 winsorized usage values within each OpenAI measure
   and usage variant.
 - Weighted correlations use `oews_tot_emp_imputed` as weights.
@@ -631,10 +658,10 @@ def write_output_codebook(
             "Built from openai_soc2018_mean_summary.csv (see "
             "output/openai_iwa_oews/codebook.md for the input's variables). "
             "Only the work-related U.S. message series is analyzed. Usage "
-            "shares are proportions in [0, 1]. Note the scale "
-            "difference from the AEI panels: mean_share_per_million_workers "
-            "is scaled per million workers, while the AEI `_pc` columns are "
-            "per worker."
+            "shares are proportions in [0, 1]. The source `_pc` column and "
+            "the AEI `_pc` columns are per worker; "
+            "mean_share_per_million_workers rescales the OpenAI `_pc` value "
+            "by 1,000,000 for readability."
         ),
         files=[
             {
@@ -661,6 +688,13 @@ def write_output_codebook(
                         "Mean employment-apportioned OpenAI message share for "
                         "the occupation across available months; missing when "
                         "no separately released linked IWA can contribute.",
+                    ),
+                    (
+                        PER_WORKER_COL,
+                        f"{USAGE_COL} divided by {EMP_COL}, copied from the "
+                        "canonical mean summary `_pc` field. Scale is share "
+                        "per worker; zero employment and missing exposure are "
+                        "missing.",
                     ),
                     (
                         EMP_COL,
@@ -714,8 +748,8 @@ def write_output_codebook(
                     ),
                     (
                         PER_MILLION_WORKERS_COL,
-                        f"{USAGE_COL} divided by {EMP_COL}, times 1,000,000 "
-                        "(usage share per million workers).",
+                        f"{PER_WORKER_COL} times 1,000,000 (usage share per "
+                        "million workers).",
                     ),
                     (
                         f"{USAGE_COL}_winsorized",

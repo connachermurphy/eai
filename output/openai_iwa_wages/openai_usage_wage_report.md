@@ -39,8 +39,9 @@ employment-weighted and unweighted Pearson/Spearman correlations.
 
 - `Mean apportioned share` is the monthly IWA-to-SOC 2018 usage share averaged
   across all available months.
-- `Mean apportioned share per million workers` divides that share by imputed
-  OEWS employment and multiplies by one million.
+- `Mean apportioned share per million workers` multiplies the canonical
+  per-worker `_pc` field by one million. The input validation also requires
+  `_pc` to equal mean apportioned share divided by imputed OEWS employment.
 - Correlations use p1/p99 winsorized usage values within each OpenAI measure
   and usage variant.
 - Weighted correlations use `oews_tot_emp_imputed` as weights.

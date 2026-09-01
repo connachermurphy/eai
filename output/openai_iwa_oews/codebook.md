@@ -43,7 +43,7 @@ Static IWA by SOC 2018 link table with OEWS employment weights. O*NET-SOC 2019 c
 | `oews_soc_2018_broad` | SOC 2018 broad code (final SOC digit zeroed) used for the employment fallback; NA for exact matches. |
 | `oews_tot_emp_adjusted` | Employment after the broad-code fallback: the exact-match value, or the broad code's employment split equally across its detailed child codes without their own OEWS row. |
 | `oews_emp_was_imputed` | True when oews_tot_emp_adjusted is missing, so oews_tot_emp_imputed holds the median-employment fill value. |
-| `oews_tot_emp_imputed` | oews_tot_emp_adjusted with missing employment filled with the median across unique linked SOC 2018 occupations. Used for the employment weights. |
+| `oews_tot_emp_imputed` | oews_tot_emp_adjusted with missing employment filled with the median across unique linked SOC 2018 occupations. Used for the employment weights and as the per-capita denominator in the mean summary. |
 | `oews_year` | OEWS reference year for the national employment and wage estimates. |
 | `employment_total_for_iwa` | Sum of oews_tot_emp_imputed across SOC 2018 codes linked to the IWA. |
 | `employment_weight_within_iwa` | oews_tot_emp_imputed / employment_total_for_iwa; sums to 1 across the IWA's occupations. |
@@ -113,7 +113,7 @@ IWA by SOC 2018 by month link panel with apportioned shares.
 | `employment_weight_within_iwa` | oews_tot_emp_imputed / total imputed employment across SOC 2018 codes linked to the IWA; sums to 1 within IWA. |
 | `soc_2018_apportioned_share_of_messages` | openai_iwa_share_of_messages * employment_weight_within_iwa: the occupation's employment-apportioned slice of the IWA share. |
 | `apportionment_method` | Constant 'employment'; the only allocation rule produced. |
-| `oews_tot_emp_imputed` | oews_tot_emp_adjusted with missing employment filled with the median across unique linked SOC 2018 occupations. Used for the employment weights. |
+| `oews_tot_emp_imputed` | oews_tot_emp_adjusted with missing employment filled with the median across unique linked SOC 2018 occupations. Used for the employment weights and as the per-capita denominator in the mean summary. |
 | `oews_tot_emp_adjusted` | Employment after the broad-code fallback: the exact-match value, or the broad code's employment split equally across its detailed child codes without their own OEWS row. |
 | `oews_emp_was_imputed` | True when oews_tot_emp_adjusted is missing, so oews_tot_emp_imputed holds the median-employment fill value. |
 | `oews_a_mean` | OEWS annual mean wage. |
@@ -147,7 +147,7 @@ SOC 2018 by month panel: apportioned OpenAI shares summed across IWAs, on the fu
 | `group_id` | Connected-component ID of the bipartite SOC 2010<->2018 crosswalk graph; each component can be one-to-one, one-to-many, many-to-one, or many-to-many. |
 | `soc_2018_apportioned_share_of_messages` | Sum of the occupation's apportioned IWA shares for the measure-month. Missing means the occupation has no separately released linked IWA; numeric zero is reserved for occupations with released-IWA coverage. |
 | `iwa_count_contributing` | Number of distinct IWAs contributing to the occupation-month cell. |
-| `oews_tot_emp_imputed` | oews_tot_emp_adjusted with missing employment filled with the median across unique linked SOC 2018 occupations. Used for the employment weights. |
+| `oews_tot_emp_imputed` | oews_tot_emp_adjusted with missing employment filled with the median across unique linked SOC 2018 occupations. Used for the employment weights and as the per-capita denominator in the mean summary. |
 | `oews_tot_emp_adjusted` | Employment after the broad-code fallback: the exact-match value, or the broad code's employment split equally across its detailed child codes without their own OEWS row. |
 | `oews_emp_was_imputed` | True when oews_tot_emp_adjusted is missing, so oews_tot_emp_imputed holds the median-employment fill value. |
 | `oews_a_mean` | OEWS annual mean wage. |
@@ -171,7 +171,8 @@ One row per SOC 2018 occupation with mean apportioned work-related OpenAI share 
 | `title_2018` | SOC 2018 occupation title. |
 | `group_id` | Connected-component ID of the bipartite SOC 2010<->2018 crosswalk graph; each component can be one-to-one, one-to-many, many-to-one, or many-to-many. |
 | `mean_us_work_related_messages_iwa_share` | Mean of soc_2018_apportioned_share_of_messages across months for the work-related-U.S.-messages measure; missing when no separately released linked IWA can contribute. |
-| `oews_tot_emp_imputed` | oews_tot_emp_adjusted with missing employment filled with the median across unique linked SOC 2018 occupations. Used for the employment weights. |
+| `mean_us_work_related_messages_iwa_share_pc` | mean_us_work_related_messages_iwa_share divided by oews_tot_emp_imputed (zero employment recoded to NA). Scale is share per worker; missing exposure remains missing. |
+| `oews_tot_emp_imputed` | oews_tot_emp_adjusted with missing employment filled with the median across unique linked SOC 2018 occupations. Used for the employment weights and as the per-capita denominator in the mean summary. |
 | `oews_tot_emp_adjusted` | Employment after the broad-code fallback: the exact-match value, or the broad code's employment split equally across its detailed child codes without their own OEWS row. |
 | `oews_emp_was_imputed` | True when oews_tot_emp_adjusted is missing, so oews_tot_emp_imputed holds the median-employment fill value. |
 | `oews_a_mean` | OEWS annual mean wage. |

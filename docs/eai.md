@@ -354,6 +354,9 @@ The script combines:
    that employment weight.
 6. Sum across IWAs to create SOC 2018 monthly measures.
 7. Average across months to create the SOC 2018 mean summary.
+8. Divide the mean occupation share by `oews_tot_emp_imputed` to create
+   `mean_us_work_related_messages_iwa_share_pc` on a per-worker scale. Zero
+   employment is recoded to missing before division.
 
 No alternate OpenAI exposure outputs are implemented. The report includes
 sensitivity diagnostics comparing employment apportionment with equal allocation
@@ -365,9 +368,11 @@ exposure files.
 The only measure is `us_work_related_messages_iwa_share`, the monthly IWA share
 among messages classified as work-related within the U.S. consumer-message
 sample. The mean summary stores it as
-`mean_us_work_related_messages_iwa_share`. The pipeline does not attempt to
-derive a non-work series: the released work-related marginal is global while
-the IWA distributions are U.S.-specific, so subtraction would mix populations.
+`mean_us_work_related_messages_iwa_share` and stores its employment-normalized
+counterpart as `mean_us_work_related_messages_iwa_share_pc`. The pipeline does
+not attempt to derive a non-work series: the released work-related marginal is
+global while the IWA distributions are U.S.-specific, so subtraction would mix
+populations.
 
 ### Coverage And Interpretation
 
@@ -421,7 +426,7 @@ exposure measure remains meaningfully affected by the allocation rule.
 - `output/openai_iwa_oews/openai_soc2018_month_summary.csv`: SOC 2018 by month
   work-related summary, 18,207 rows.
 - `output/openai_iwa_oews/openai_soc2018_mean_summary.csv`: SOC 2018 mean
-  summary, 867 rows.
+  summary with raw and per-worker (`_pc`) measures, 867 rows.
 - `distribution/occupations_openai.csv`: committed clean-checkout copy of the
   SOC 2018 mean summary for distribution. It retains the work-related-only
   measure, all 867 occupations, and the 796-covered/71-missing exposure
@@ -473,7 +478,9 @@ that year in the output panel, report, codebook, and figure labels. It reports:
 - `Mean apportioned share`: the monthly IWA-to-SOC 2018 usage share averaged
   across months.
 - `Mean apportioned share per million workers`: the mean share divided by
-  imputed OEWS employment and multiplied by one million.
+  imputed OEWS employment and multiplied by one million. The analysis derives
+  this by multiplying the canonical `_pc` field by one million and validates
+  that `_pc` equals the raw share divided by employment.
 
 Both variants are useful but answer different questions. The raw apportioned
 share reflects the occupation's share of allocated OpenAI IWA usage. The
@@ -536,10 +543,10 @@ scripts themselves (via `eai/codebook.py`), so they stay in sync with the
 code: edit the definitions in the generating script, not in the codebook
 files.
 
-One scale caveat worth knowing: the `_pc` per-capita columns in the AEI
-occupation panels are per worker, while the OpenAI wage analysis reports
-`mean_share_per_million_workers` per million workers. The codebooks state
-this on each affected column.
+One scale caveat worth knowing: the `_pc` per-capita columns in both the AEI
+and OpenAI occupation panels are per worker. The OpenAI wage analysis also
+reports `mean_share_per_million_workers`, which is the OpenAI `_pc` measure
+multiplied by one million. The codebooks state this on each affected column.
 
 ## Output And Git Hygiene
 

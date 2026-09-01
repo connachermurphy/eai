@@ -40,6 +40,9 @@ OPENAI_IWA_FILES = [
 MEAN_SUMMARY_MEASURE_COLUMNS = {
     "us_work_related_messages_iwa_share": "mean_us_work_related_messages_iwa_share",
 }
+MEAN_SUMMARY_PER_CAPITA_COLUMNS = {
+    column: f"{column}_pc" for column in MEAN_SUMMARY_MEASURE_COLUMNS.values()
+}
 
 LINK_COUNT_COLUMNS = [
     "link_task_count",
@@ -904,12 +907,31 @@ def build_mean_summary(summary: pd.DataFrame) -> pd.DataFrame:
         .reset_index(drop=True)
     )
     mean_summary = metadata.merge(usage_wide, on="soc_2018", how="left", validate="1:1")
+    if mean_summary["oews_tot_emp_imputed"].lt(0).any():
+        raise ValueError("Mean summary contains negative imputed employment")
+    emp_for_pc = mean_summary["oews_tot_emp_imputed"].replace(0, np.nan)
+    n_zero_emp = int((mean_summary["oews_tot_emp_imputed"] == 0).sum())
+    if n_zero_emp:
+        log.info(
+            "Per-capita OpenAI usage: %d occupations with zero employment "
+            "recoded to NA",
+            n_zero_emp,
+        )
+    for usage_col in expected_usage_cols:
+        pc_col = MEAN_SUMMARY_PER_CAPITA_COLUMNS[usage_col]
+        mean_summary[pc_col] = mean_summary[usage_col] / emp_for_pc
+
+    ordered_usage_cols = [
+        column
+        for usage_col in expected_usage_cols
+        for column in (usage_col, MEAN_SUMMARY_PER_CAPITA_COLUMNS[usage_col])
+    ]
     return mean_summary[
         [
             "soc_2018",
             "title_2018",
             "group_id",
-            *expected_usage_cols,
+            *ordered_usage_cols,
             "oews_tot_emp_imputed",
             "oews_tot_emp_adjusted",
             "oews_emp_was_imputed",
@@ -1178,7 +1200,10 @@ def write_report(
                     (mean_summary[column].notna() & mean_summary[column].ne(0)).sum()
                 ),
             }
-            for column in MEAN_SUMMARY_MEASURE_COLUMNS.values()
+            for column in (
+                *MEAN_SUMMARY_MEASURE_COLUMNS.values(),
+                *MEAN_SUMMARY_PER_CAPITA_COLUMNS.values(),
+            )
         ]
     )
     exposure_coverage_summary = (
@@ -1224,6 +1249,7 @@ def write_report(
 4. Within each IWA, compute `employment_weight_within_iwa = oews_tot_emp_imputed / sum(oews_tot_emp_imputed)`.
 5. For each OpenAI measure/month/IWA, allocate only by employment: `soc_2018_apportioned_share_of_messages = openai_iwa_share_of_messages * employment_weight_within_iwa`.
 6. Average the monthly SOC 2018 apportioned shares across all available months to produce the mean summary.
+7. Divide each mean occupation share by `oews_tot_emp_imputed` to produce its `_pc` counterpart on a per-worker scale. Zero employment is recoded to missing before division.
 
 No alternate exposure outputs are implemented. The link count columns remain in the static link and panel outputs as diagnostics for later methodological changes. The full SOC universe is retained, but exposure is missing when an occupation has no separately released linked IWA. Numeric zero is reserved for covered occupations whose released mapped IWAs contribute zero.
 
@@ -1256,7 +1282,7 @@ No alternate exposure outputs are implemented. The link count columns remain in 
                     {
                         "artifact": paths["mean_summary"].name,
                         "rows": len(mean_summary),
-                        "description": "SOC 2018 summary with the mean work-related usage column averaged across months.",
+                        "description": "SOC 2018 summary with the mean work-related usage column averaged across months and its per-worker counterpart.",
                     },
                     {
                         "artifact": paths["unmatched"].name,
@@ -1462,7 +1488,7 @@ OEWS_SOC_2018_COLS = [
         "oews_tot_emp_imputed",
         "oews_tot_emp_adjusted with missing employment filled with the median "
         "across unique linked SOC 2018 occupations. Used for the employment "
-        "weights.",
+        "weights and as the per-capita denominator in the mean summary.",
     ),
     (
         "oews_year",
@@ -1765,6 +1791,13 @@ def write_output_codebook(output_dir: Path, oews_year: int) -> None:
                         "across months for the work-related-U.S.-messages "
                         "measure; missing when no separately released linked "
                         "IWA can contribute.",
+                    ),
+                    (
+                        "mean_us_work_related_messages_iwa_share_pc",
+                        "mean_us_work_related_messages_iwa_share divided by "
+                        "oews_tot_emp_imputed (zero employment recoded to NA). "
+                        "Scale is share per worker; missing exposure remains "
+                        "missing.",
                     ),
                 ]
                 + PANEL_OEWS_COLS

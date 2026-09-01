@@ -12,6 +12,8 @@ from pathlib import Path
 EXPECTED_MEASURE = "us_work_related_messages_iwa_share"
 EXPECTED_MEASURES = {EXPECTED_MEASURE}
 EXPECTED_MEAN_COLUMN = "mean_us_work_related_messages_iwa_share"
+EXPECTED_PC_COLUMN = f"{EXPECTED_MEAN_COLUMN}_pc"
+EXPECTED_ANALYSIS_PC_COLUMN = "mean_soc_2018_apportioned_share_of_messages_pc"
 FORBIDDEN_MEAN_COLUMN = "mean_us_all_messages_iwa_share"
 EXPECTED_USAGE_VARIANTS = {
     "mean_soc_2018_apportioned_share_of_messages",
@@ -172,6 +174,7 @@ def check_mean_summary() -> dict[str, dict[str, str]]:
     required = {
         "soc_2018",
         EXPECTED_MEAN_COLUMN,
+        EXPECTED_PC_COLUMN,
         "oews_tot_emp_imputed",
         "oews_a_mean",
         "oews_year",
@@ -196,8 +199,8 @@ def check_mean_summary() -> dict[str, dict[str, str]]:
     for row in rows:
         employment = parse_float(path, row, "oews_tot_emp_imputed")
         year = parse_float(path, row, "oews_year")
-        if employment <= 0:
-            raise ValueError(f"{path}: nonpositive employment for {row['soc_2018']}")
+        if employment < 0:
+            raise ValueError(f"{path}: negative employment for {row['soc_2018']}")
         if year != EXPECTED_OEWS_YEAR:
             raise ValueError(f"{path}: unexpected OEWS year {year}")
 
@@ -226,6 +229,7 @@ def check_mean_summary() -> dict[str, dict[str, str]]:
         category = reason or "released_iwa_coverage"
         coverage_counts[category] += 1
         share_cell = row[EXPECTED_MEAN_COLUMN]
+        pc_cell = row[EXPECTED_PC_COLUMN]
         if has_released and share_cell == "":
             raise ValueError(
                 f"{path}: covered occupation has missing exposure for {row['soc_2018']}"
@@ -239,6 +243,20 @@ def check_mean_summary() -> dict[str, dict[str, str]]:
             share = parse_float(path, row, EXPECTED_MEAN_COLUMN)
             if not 0 <= share <= 1:
                 raise ValueError(f"{path}: share outside [0, 1] for {row['soc_2018']}")
+        expected_pc_missing = share_cell == "" or employment == 0
+        if (pc_cell == "") != expected_pc_missing:
+            raise ValueError(
+                f"{path}: per-worker missingness differs for {row['soc_2018']}"
+            )
+        if not expected_pc_missing:
+            per_worker = parse_float(path, row, EXPECTED_PC_COLUMN)
+            require_close(
+                path,
+                f"per-worker usage for {row['soc_2018']}",
+                per_worker,
+                float(share_cell) / employment,
+                abs_tol=1e-15,
+            )
 
     if dict(coverage_counts) != EXPECTED_COVERAGE_COUNTS:
         raise ValueError(
@@ -250,6 +268,12 @@ def check_mean_summary() -> dict[str, dict[str, str]]:
         raise ValueError(
             f"{path}: expected {EXPECTED_EXPOSURE_OCCUPATIONS} numeric exposures, "
             f"found {numeric_exposure_count}"
+        )
+    numeric_pc_count = sum(row[EXPECTED_PC_COLUMN] != "" for row in rows)
+    if numeric_pc_count != EXPECTED_EXPOSURE_OCCUPATIONS:
+        raise ValueError(
+            f"{path}: expected {EXPECTED_EXPOSURE_OCCUPATIONS} numeric "
+            f"per-worker exposures, found {numeric_pc_count}"
         )
     return {row["soc_2018"]: row for row in rows}
 
@@ -311,6 +335,7 @@ def check_iwa_audits() -> None:
         "no_released_iwa_links",
         "OpenAI Signals v1.1",
         f"OEWS May {EXPECTED_OEWS_YEAR}",
+        EXPECTED_PC_COLUMN,
     ):
         if required not in report:
             raise ValueError(f"{report_path}: missing {required!r}")
@@ -340,6 +365,7 @@ def check_wage_outputs(mean_by_soc: dict[str, dict[str, str]]) -> None:
         "openai_measure",
         "soc_2018",
         "mean_soc_2018_apportioned_share_of_messages",
+        EXPECTED_ANALYSIS_PC_COLUMN,
         "mean_share_per_million_workers",
         "oews_tot_emp_imputed",
         "oews_a_mean",
@@ -372,11 +398,15 @@ def check_wage_outputs(mean_by_soc: dict[str, dict[str, str]]) -> None:
         if source is None:
             raise ValueError(f"{panel_path}: SOC {soc} is absent from mean summary")
         usage_cell = row["mean_soc_2018_apportioned_share_of_messages"]
+        pc_cell = row[EXPECTED_ANALYSIS_PC_COLUMN]
         rate_cell = row["mean_share_per_million_workers"]
         source_usage_cell = source[EXPECTED_MEAN_COLUMN]
+        source_pc_cell = source[EXPECTED_PC_COLUMN]
         if (usage_cell == "") != (source_usage_cell == ""):
             raise ValueError(f"{panel_path}: exposure missingness differs for {soc}")
-        if (rate_cell == "") != (usage_cell == ""):
+        if (pc_cell == "") != (source_pc_cell == ""):
+            raise ValueError(f"{panel_path}: per-worker missingness differs for {soc}")
+        if (rate_cell == "") != (pc_cell == ""):
             raise ValueError(f"{panel_path}: per-million missingness differs for {soc}")
         if usage_cell != "":
             usage = parse_float(
@@ -384,13 +414,22 @@ def check_wage_outputs(mean_by_soc: dict[str, dict[str, str]]) -> None:
             )
             source_usage = float(source_usage_cell)
             require_close(panel_path, f"usage for {soc}", usage, source_usage)
-            employment = parse_float(panel_path, row, "oews_tot_emp_imputed")
+        if pc_cell != "":
+            per_worker = parse_float(panel_path, row, EXPECTED_ANALYSIS_PC_COLUMN)
+            source_per_worker = float(source_pc_cell)
+            require_close(
+                panel_path,
+                f"per-worker usage for {soc}",
+                per_worker,
+                source_per_worker,
+                abs_tol=1e-15,
+            )
             rate = parse_float(panel_path, row, "mean_share_per_million_workers")
             require_close(
                 panel_path,
                 f"per-million usage for {soc}",
                 rate,
-                usage / employment * 1_000_000,
+                per_worker * 1_000_000,
             )
         for wage_column in ("oews_tot_emp_imputed", "oews_a_mean", "oews_year"):
             compare_optional_float(

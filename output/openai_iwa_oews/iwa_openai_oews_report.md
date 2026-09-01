@@ -15,6 +15,7 @@
 4. Within each IWA, compute `employment_weight_within_iwa = oews_tot_emp_imputed / sum(oews_tot_emp_imputed)`.
 5. For each OpenAI measure/month/IWA, allocate only by employment: `soc_2018_apportioned_share_of_messages = openai_iwa_share_of_messages * employment_weight_within_iwa`.
 6. Average the monthly SOC 2018 apportioned shares across all available months to produce the mean summary.
+7. Divide each mean occupation share by `oews_tot_emp_imputed` to produce its `_pc` counterpart on a per-worker scale. Zero employment is recoded to missing before division.
 
 No alternate exposure outputs are implemented. The link count columns remain in the static link and panel outputs as diagnostics for later methodological changes. The full SOC universe is retained, but exposure is missing when an occupation has no separately released linked IWA. Numeric zero is reserved for covered occupations whose released mapped IWAs contribute zero.
 
@@ -26,7 +27,7 @@ No alternate exposure outputs are implemented. The link count columns remain in 
 | openai_iwa_month.csv | 3,465 | Stacked OpenAI IWA month data with mapping and employment coverage fields. |
 | openai_iwa_soc2018_month_panel.csv | 162,855 | IWA x SOC 2018 x month panel with employment-apportioned OpenAI shares. |
 | openai_soc2018_month_summary.csv | 18,207 | SOC 2018 x month summary, summing apportioned shares across IWAs. |
-| openai_soc2018_mean_summary.csv | 867 | SOC 2018 summary with the mean work-related usage column averaged across months. |
+| openai_soc2018_mean_summary.csv | 867 | SOC 2018 summary with the mean work-related usage column averaged across months and its per-worker counterpart. |
 | openai_iwa_unmatched.csv | 21 | OpenAI IWA rows that cannot be mapped to O*NET 30.2, currently the privacy bucket `Other IWA`. |
 | openai_iwa_oews_month_checks.csv | 21 | Month-level allocation checks. |
 | openai_iwa_oews_weight_checks.csv | 3,444 | IWA-level checks that employment weights sum to one and allocated shares recover source IWA shares. |
@@ -100,6 +101,7 @@ numeric exposure, including a genuine zero.
 | usage column | missing occupation count | zero occupation count | nonzero occupation count |
 | --- | --- | --- | --- |
 | mean_us_work_related_messages_iwa_share | 71 | 0 | 796 |
+| mean_us_work_related_messages_iwa_share_pc | 71 | 0 | 796 |
 
 ### Mean Summary Window
 
